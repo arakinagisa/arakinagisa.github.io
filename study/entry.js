@@ -1,5 +1,5 @@
 import {pre} from './forms.js';
-const sections = ['研究の概要','研究協力の任意性と撤回の自由','個人情報の保護','研究成果の発表','研究参加者にもたらされる利益及び不利益','研究終了後の資料等の取扱方針','費用負担','その他・連絡先'];
+const sections = ['研究の概要','研究協力の任意性と撤回の自由','個人情報の保護','研究成果の発表','研究参加者にもたらされる利益及び不利益','研究終了後の資料等の取扱方針','費用負担'];
 export function entryComponent(React, db) {
   const h = React.createElement;
   return function Entry({token,id,epoch,onSaved,onBack}) {
@@ -51,7 +51,6 @@ export function entryComponent(React, db) {
       h('p',{key:'instruction'},'私は研究説明書の内容について説明を受け、理解したうえで、自らの意思で本研究への参加に同意します。理解した項目にチェックし、資料の将来利用について選んでください。同意いただける場合は氏名を手書きし、「次へ」を押してください。'),
       ...sections.map(s=>h('label',{key:s},h('input',{type:'checkbox',required:true}),s)),
       h('fieldset',{key:'future'},h('legend',null,'将来の研究での資料の利用に同意しますか？'),choice('future','yes','はい',true),choice('future','no','いいえ',true)),
-      h('p',{key:'date'},new Date().toLocaleDateString('ja-JP',{timeZone:'Asia/Tokyo'})),
       h('p',{key:'guide'},'署名後、次に進んで事前アンケートにご回答ください。回答が終わりましたら、次にすすんでください。'),h('p',{key:'name'},'氏名（自署）　指・ペン・マウスでお書きください。'),
       h('canvas',{key:'pad',ref:pad,width:800,height:190,'aria-label':'氏名の手書き署名欄',style:{width:'100%',height:135,border:'1px solid #888',touchAction:'none'},onPointerDown:draw,onPointerMove:draw,onLostPointerCapture:()=>last.current=null}),
       h('button',{key:'clear',type:'button',onClick:()=>{pad.current.getContext('2d').clearRect(0,0,800,190);signed.current=false;}},'書き直す')
