@@ -10,3 +10,5 @@
 .suite-scale label:has(input:checked){background:#e2efe8;border-radius:6px}
 @media(max-width:899px){.suite-survey .suite-scale{flex-direction:column;align-items:stretch}.suite-survey .suite-scale label{justify-content:flex-start}}
 
+
+.result-item .result-guide{flex:1;min-width:0;margin:0;align-self:center;color:#364a40;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.result-item>.result-icon,.result-item>div{flex-shrink:0}
