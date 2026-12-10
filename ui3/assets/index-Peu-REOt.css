@@ -12,3 +12,11 @@
 
 
 .result-item .result-guide{flex:1;min-width:0;margin:0;align-self:center;color:#364a40;font-size:13px;line-height:1.6;overflow-wrap:anywhere}.result-item>.result-icon,.result-item>div{flex-shrink:0}
+
+.composer-dock{position:relative;flex:none}
+.proposal-toast{position:absolute;z-index:5;bottom:100%;left:50%;transform:translateX(-50%);width:min(520px,calc(100% - 24px));box-sizing:border-box;background:#fcfdfc;color:#24352e;border:1px solid #dfe8e3;border-radius:18px;padding:16px 20px;box-shadow:0 10px 30px #182c2333}
+.proposal-toast strong::before{content:"";display:inline-block;background:#4fae7f;width:8px;height:8px;border-radius:50%;margin-right:8px}
+.proposal-toast p{color:#586c61;font-size:13px;margin:6px 20px 12px 0}
+.proposal-close{position:absolute;right:10px;top:8px;background:transparent;font-size:20px}
+.proposal-accept{color:white;background:#3c6956;border-radius:12px;padding:10px 16px;font-weight:600}
+.proposal-decline{margin-left:8px;padding:8px;background:transparent;color:#586c61}
