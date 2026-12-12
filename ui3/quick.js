@@ -1,6 +1,6 @@
-import { useEffect as e, useMemo as t, useRef as n, useState as r } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge2";
-import { Survey as i, db as a, mount as o, useSuiteWatch as s } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge2";
-import { Fragment as c, jsx as l, jsxs as u } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge2";
+import { useEffect as e, useMemo as t, useRef as n, useState as r } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge4";
+import { Survey as i, db as a, mount as o, useSuiteWatch as s } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge4";
+import { Fragment as c, jsx as l, jsxs as u } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge4";
 //#region src/experiment.ts
 var d = Array.from({ length: 10 }, (e, t) => `ui3-p${String(t + 1).padStart(2, "0")}`), f = (e) => e.replace("ui3-", "").toUpperCase(), p = Array.from({ length: 23 }, (e, t) => 600 + t * 30), m = [
 	{

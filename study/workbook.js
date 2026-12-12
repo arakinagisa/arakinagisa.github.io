@@ -1,4 +1,4 @@
-import {questions,unpackRow} from './forms.js?v=3';
+import {questions,unpackRow} from './forms.js?v=4';
 
 const encoder = new TextEncoder();
 const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -74,7 +74,7 @@ export function exportPanel(React,db,chat,chatColumns,ratingColumns) {
         const {data:events,error:exportError}=await db.rpc('quick_date_export',{p_room:'ui3-'+participant.toLowerCase()});
         // An installation without Quick yet can still export historical rows.
         if(exportError && exportError.code!=='PGRST202') throw exportError;
-        if(exportError && sheets.at(-1).rows.some(row=>row.version==='v3')) throw exportError;
+        if(exportError && sheets.at(-1).rows.some(row=>['v3','v4'].includes(row.version))) throw exportError;
         if(events)
         sheets.push({name:'UI③ Quick初デート',columns:['participant_id','epoch','version','action','side','occurred_at','phase','start','hours','end','participant','researcher','seen'],rows:events.map(e=>({...e,participant:Number(e.participant),researcher:Number(e.researcher),seen:Number(!!e.seen)}))});
         const url=URL.createObjectURL(workbook(sheets)),a=document.createElement('a');
