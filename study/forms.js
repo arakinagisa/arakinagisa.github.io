@@ -17,13 +17,15 @@ export function questions(ui, role) {
     '双方の会う意思が一致してから誘えることで、デートに誘いやすくなると感じましたか？',
     '自分が誘いたいタイミングで誘えないことに不便さを感じましたか？',
     reassurance
-  ]), intention];
+  ]), intention,
+    'この機能があることで、実際に相手と会う可能性が高まると思いますか？'];
   return [
-    '通常のチャットで直接希望を伝える場合と比べて、本音に近い希望を入力しやすいと感じましたか？',
-    '一致／不一致の通知とシステムのガイドによって、自分の希望を相手に伝えやすくなると感じましたか？',
-    'この機能があることで、お互いの希望を踏まえた話し合いがしやすくなると思いますか？',
-    'この機能があることで、より安心して初デートに向かえると思いますか？',
-    '一致／不一致が通知されることで、相手とのやり取りが気まずくなる可能性があると思いますか？', intention];
+    '滞在時間が事前に明確になることで、初デートの見通しが立ちやすくなると感じましたか？',
+    '滞在時間について双方が事前に合意することで、安心して初デートに向かえると感じましたか？',
+    '合意した終了時刻に双方へ同時に通知が届くことを事前に知っていると、安心感が高まると感じましたか？',
+    '通常のマッチングアプリと比べて、この機能があることで、より安心して初デートに向かえると思いますか？',
+    '1〜2時間の短時間デートを提案されることに抵抗を感じましたか？',
+    '終了時刻に通知が届くことに抵抗を感じましたか？', intention];
 }
 const frequency = ['よくあった','ときどきあった','あまりなかった','なかった'];
 export const pre = [
@@ -37,8 +39,8 @@ export const pre = [
 ];
 
 // The existing RPC accepts exactly nine integers from 1 through 5.
-// Six base-6 digits (blank or 1–5) fit in nine base-5 digits.
-const version = 'study-v2:';
+// Seven base-6 digits (blank or 1–5) fit in nine base-5 digits.
+const version = 'study-v3:';
 export function packRatings(values) {
   let value = values.reduce((total, rating) => total * 6 + Number(rating || 0), 0);
   return Array.from({length:9}, () => {
@@ -49,16 +51,19 @@ export function packRatings(values) {
 }
 export function packComment(text) { return version + text; }
 export function unpackRow(row, ui) {
-  if (!String(row.Q10 ?? '').startsWith(version)) return {...row,version:'v1'};
-  const count = ui === 3 ? 6 : 5;
+  const comment = String(row.Q10 ?? '');
+  const prefix = [version, 'study-v2:'].find(tag => comment.startsWith(tag));
+  if (!prefix) return {...row,version:'v1'};
+  const current = prefix === version;
+  const count = current ? questions(ui).length : (ui === 3 ? 6 : 5);
   let value = 0;
   for(let i=9;i>=1;i--) value = value * 5 + Number(row['Q'+i]) - 1;
-  const result = {...row,version:'v2'};
+  const result = {...row,version:current ? 'v3' : 'v2'};
   for(let i=1;i<=10;i++) delete result['Q'+i];
   for(let i=count;i>=1;i--) {
     result['Q'+i] = value % 6 || null;
     value = Math.floor(value/6);
   }
-  result['Q'+(count+1)] = row.Q10.slice(version.length);
+  result['Q'+(count+1)] = comment.slice(prefix.length);
   return result;
 }

@@ -1,4 +1,4 @@
-import {unpackRow} from './forms.js';
+import {questions,unpackRow} from './forms.js?v=3';
 
 const encoder = new TextEncoder();
 const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -69,7 +69,7 @@ export function exportPanel(React,db,chat,chatColumns,ratingColumns) {
           const columns=ui===1?chatColumns.slice(1):ui===2?[...chatColumns,'phase','invitation_unlocked','is_invitation','input_source']:chatColumns;
           sheets.push({name:prefix+' チャットログ',columns,rows:logs});
           const answers=(await rpc('exp_suite_questionnaire_export',{p_room:room})).map(row=>unpackRow(row,ui));
-          sheets.push({name:prefix+' 質問票',columns:['version',...ratingColumns.filter(k=>!/^Q\d+$/.test(k)||Number(k.slice(1))<=(ui===3?7:6)||answers.some(row=>k in row))],rows:answers});
+          sheets.push({name:prefix+' 質問票',columns:['version',...ratingColumns.filter(k=>!/^Q\d+$/.test(k)||Number(k.slice(1))<=questions(ui).length+1||answers.some(row=>k in row))],rows:answers});
         }
         const url=URL.createObjectURL(workbook(sheets)),a=document.createElement('a');
         a.href=url;a.download=participant+'_実験記録.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
