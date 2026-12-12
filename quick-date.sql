@@ -1,0 +1,128 @@
+-- Review on a staging copy first. UI3 only. No historical row migration.
+begin;
+create or replace function public.quick_date(p_room text,p_token text,p_action text,p_epoch integer,p_version integer,p_data jsonb)
+returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
+declare
+  s exp_ui3v2_sessions;
+  who text;
+  st jsonb;
+  q jsonb;
+  phase text;
+  v int;
+  start_at timestamp;
+  hours int;
+  msg text;
+  mid text;
+  stamp timestamptz;
+begin
+  if p_room is null or p_room !~ '^ui3-p(0[1-9]|10)$' then raise exception 'invalid room'; end if;
+  perform 1 from exp_ui3_rooms where room_id=p_room for update;
+  who:=exp_ui3v2_side(p_room,p_token);
+  if p_action='read' then
+    st:=exp_ui3v2_open(p_room,p_token);
+    if not (st->>'ready')::boolean then return st - 'settings'; end if;
+  end if;
+  select x.* into s from exp_ui3v2_sessions x join exp_ui3_rooms r using(room_id,epoch)
+    where x.room_id=p_room for update of x;
+  if s.id is null or (p_action is distinct from 'read' and p_epoch is distinct from s.epoch) then raise exception 'stale epoch'; end if;
+  select detail into q from exp_ui3v2_events where session_id=s.id and event_type like 'quick:%' order by id desc limit 1;
+  if p_action='reset' then
+    if who<>'researcher' then raise exception 'forbidden'; end if;
+    perform exp_ui3v2_require_researcher();
+    if q is not null then
+      perform exp_ui3v2_log(s,who,'quick:reset',q,'quick:reset');
+      update exp_ui3v2_sessions set status=case when status='not_started' then 'cancelled' else 'interrupted' end,
+        end_reason='manual',ended_by=who,feature_ended_at=clock_timestamp(),experiment_ended_at=clock_timestamp()
+        where id=s.id and status in ('not_started','in_progress');
+    end if;
+    perform exp_ui3v2_reset(p_room);
+    update exp_suite_starts set epoch=(select epoch from exp_ui3_rooms where room_id=p_room)
+      where participant_id=s.participant_id and ui=3 and epoch=s.epoch;
+    return jsonb_build_object('reset',true);
+  end if;
+  if q is null then
+    if s.status<>'not_started' or exists(select 1 from exp_ui3v2_answers where session_id=s.id) then
+      if p_action='read' then return (st - 'settings') || '{"legacy":true}'::jsonb; end if;
+      raise exception 'legacy session';
+    end if;
+    q:='{"phase":"suggested","version":0,"participant":false,"researcher":false}';
+    perform exp_ui3v2_log(s,who,'quick:suggested',q,'quick:0');
+  end if;
+  v:=(q->>'version')::int;
+  phase:=q->>'phase';
+  stamp:=clock_timestamp();
+  if p_action='read' then return (st - 'settings' - 'session' - 'preset')||jsonb_build_object('plan',q);
+  elsif s.status not in ('not_started','in_progress') then raise exception 'closed';
+  else
+    update exp_ui3v2_sessions set status='in_progress',experiment_started_at=coalesce(experiment_started_at,stamp),
+      feature_started_at=coalesce(feature_started_at,stamp) where id=s.id and status='not_started';
+    if p_action='chat' then
+      msg:=btrim(p_data->>'body');
+      mid:=s.id||':'||who||':'||((p_data->>'id')::uuid)::text;
+      if msg is null or length(msg) not between 1 and 2000 or mid is null then raise exception 'invalid message'; end if;
+      insert into exp_ui3v2_messages(id,participant_id,participant_gender,room_id,epoch,sender_side,sender_role,body,chat_type,session_type,session_id)
+        values(mid,s.participant_id,s.participant_gender,p_room,s.epoch,who,
+        case when who='participant' then s.participant_gender when s.participant_gender='female' then 'male' else 'female' end,
+        msg,'quick_date',s.session_type,s.id) on conflict(id) do nothing;
+    else
+      if p_version is distinct from v and not (p_action='agree' and p_version is not null and p_version=(q->>'proposal')::int) then raise exception 'stale version'; end if;
+      if p_action='propose' and phase in ('suggested','proposed') then
+        start_at:=(p_data->>'start')::timestamp;
+        hours:=(p_data->>'hours')::int;
+        if start_at is null or not isfinite(start_at) or hours is null or hours not in (1,2)
+          or to_char(start_at,'YYYY-MM-DD"T"HH24:MI')<>p_data->>'start'
+          or extract(minute from start_at) not in (0,30) then raise exception 'invalid plan'; end if;
+        q:=jsonb_build_object('phase','proposed','participant',false,'researcher',false,'proposal',v+1,
+          'start',p_data->>'start','hours',hours,'end',to_char(start_at+make_interval(hours=>hours),'YYYY-MM-DD"T"HH24:MI'));
+      elsif p_action='agree' and phase='proposed' and not (q->>who)::boolean then
+        q:=q||jsonb_build_object(who,true);
+        if q @> '{"participant":true,"researcher":true}' then q:=q||'{"phase":"confirmed"}'::jsonb; end if;
+      elsif who='researcher' and p_action='day' and phase='confirmed' then
+        q:=q||'{"phase":"day"}'::jsonb;
+      elsif who='researcher' and p_action='notify' and phase='day' then
+        q:=q||'{"phase":"notified"}'::jsonb;
+      elsif who='participant' and p_action='seen' and phase='notified' and not q ? 'seen' then
+        q:=q||'{"seen":true}'::jsonb;
+      elsif who='researcher' and p_action='finish' and phase='notified' and q ? 'seen' then
+        q:=q||'{"phase":"completed"}'::jsonb;
+        update exp_ui3v2_sessions set status='completed',end_reason='completed',ended_by=who,
+          experiment_ended_at=stamp,feature_ended_at=stamp where id=s.id;
+      else raise exception 'invalid transition';
+      end if;
+      q:=q||jsonb_build_object('version',v+1);
+      if not exp_ui3v2_log(s,who,'quick:'||p_action,q,'quick:'||(v+1),stamp) then raise exception 'duplicate'; end if;
+    end if;
+  end if;
+  return (exp_ui3v2_state(p_room,who) - 'settings' - 'session' - 'preset')||jsonb_build_object('plan',q);
+end $$;
+
+-- Prevent stale clients from ending Quick sessions via the old chat RPC.
+create or replace function public.quick_date_guard()
+returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
+begin
+  if exists(select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:suggested') then
+    perform exp_ui3v2_require_researcher();
+    if new.status='completed' and not exists(
+      select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:seen'
+    ) then raise exception 'notification pending'; end if;
+  end if;
+  return new;
+end $$;
+revoke all on function quick_date_guard() from public,anon,authenticated;
+create or replace trigger quick_date_guard before update of status on public.exp_ui3v2_sessions
+  for each row when (old.status is distinct from new.status and new.status in ('completed','ended_early','cancelled','interrupted'))
+  execute function public.quick_date_guard();
+
+create or replace function public.quick_date_export(p_room text)
+returns jsonb language plpgsql stable security definer set search_path=public,pg_temp as $$
+begin
+  perform exp_ui3v2_require_researcher();
+  return coalesce((select jsonb_agg(detail||jsonb_build_object('participant_id',participant_id,'epoch',epoch,
+    'action',event_type,'side',side,'occurred_at',occurred_at) order by id)
+    from exp_ui3v2_events where room_id=p_room and session_type='main' and event_type like 'quick:%'),'[]'::jsonb);
+end $$;
+revoke all on function quick_date(text,text,text,integer,integer,jsonb),quick_date_export(text) from public,anon,authenticated;
+grant execute on function quick_date(text,text,text,integer,integer,jsonb) to anon,authenticated;
+grant execute on function quick_date_export(text) to authenticated;
+notify pgrst,'reload schema';
+commit;

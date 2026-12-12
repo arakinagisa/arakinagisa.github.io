@@ -71,6 +71,12 @@ export function exportPanel(React,db,chat,chatColumns,ratingColumns) {
           const answers=(await rpc('exp_suite_questionnaire_export',{p_room:room})).map(row=>unpackRow(row,ui));
           sheets.push({name:prefix+' 質問票',columns:['version',...ratingColumns.filter(k=>!/^Q\d+$/.test(k)||Number(k.slice(1))<=questions(ui).length+1||answers.some(row=>k in row))],rows:answers});
         }
+        const {data:events,error:exportError}=await db.rpc('quick_date_export',{p_room:'ui3-'+participant.toLowerCase()});
+        // An installation without Quick yet can still export historical rows.
+        if(exportError && exportError.code!=='PGRST202') throw exportError;
+        if(exportError && sheets.at(-1).rows.some(row=>row.version==='v3')) throw exportError;
+        if(events)
+        sheets.push({name:'UI③ Quick初デート',columns:['participant_id','epoch','version','action','side','occurred_at','phase','start','hours','end','participant','researcher','seen'],rows:events.map(e=>({...e,participant:Number(e.participant),researcher:Number(e.researcher),seen:Number(!!e.seen)}))});
         const url=URL.createObjectURL(workbook(sheets)),a=document.createElement('a');
         a.href=url;a.download=participant+'_実験記録.xlsx';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);
         report('Excelファイルを書き出しました。');

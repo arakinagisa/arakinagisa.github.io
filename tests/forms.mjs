@@ -28,6 +28,7 @@ console.log(total);
 assert.deepEqual(unpackRow({Q10:'旧'},3),{Q10:'旧',version:'v1'});
 const React={createElement:(tag,props,...children)=>({tag,props,children}),useState:v=>[v,()=>{}]};
 const db={rpc:async(_,args)=>{
+  if(_==='quick_date_export')return {data:[]};
   if(!args.p_room)return {data:null};
   const ui=Number(args.p_room[2]);
   return {data:[sample(Array(ui===3?6:5).fill(2),'v2'),sample(Array(ui+4).fill(5),'v3')]};

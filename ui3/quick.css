@@ -1,0 +1,118 @@
+.qd .phone-stage,
+.qd .phone {
+  width: min(100%, 430px);
+  height: min(820px, 100%);
+  min-height: 0;
+}
+.qd .phone-stage {
+  height: min(820px, 100dvh - 32px);
+}
+.qd .phone {
+  height: 100%;
+}
+.qd .message-list {
+  min-height: 0;
+  scroll-behavior: auto;
+}
+.qd .qd-card,
+.qd-dialog form,
+.qd-note,
+.qd-controls {
+  display: grid;
+  gap: 12px;
+  font-size: 14px;
+  color: #294f40;
+  line-height: 1.65;
+}
+.qd .qd-card {
+  margin: 0;
+}
+.qd .check-lead {
+  margin: 0;
+}
+.qd-plan,
+.qd-note {
+  background: #edf5f0;
+  padding: 12px 16px;
+  border-radius: 14px;
+}
+.qd-note {
+  margin: 8px 14px 0;
+  gap: 2px;
+  box-shadow: 0 3px 12px #26483417;
+  border: 1px solid #c7dfd1;
+}
+.qd-note strong,
+.qd-plan strong {
+  display: block;
+  font-size: 19px;
+}
+.qd-link {
+  background: none;
+  color: #346249;
+  font-size: 13px;
+  padding: 5px;
+}
+.qd-row,
+.qd-status {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: #64736d;
+}
+.yes {
+  color: #216442;
+  font-weight: bold;
+}
+.qd-controls {
+  padding: 6px 16px 12px;
+  border-top: 1px solid #dde6e1;
+  background: white;
+  gap: 4px;
+}
+.qd-dialog {
+  margin: auto;
+  width: min(360px, 94vw);
+  border: none;
+  border-radius: 22px;
+  padding: 24px;
+}
+.qd-dialog::backdrop {
+  background: #142a2266;
+}
+.qd-dialog select,
+.qd-dialog input {
+  display: block;
+  width: 100%;
+  color: inherit;
+  font: inherit;
+  border: 1px solid #d3ded7;
+  padding: 9px;
+  border-radius: 10px;
+  background: white;
+}
+.qd button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+.qd-wait {
+  margin: 15vh auto;
+  max-width: 400px;
+  padding: 22px;
+}
+.qd .bubble {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+@media (max-width: 520px) {
+  .app-shell.qd {
+    padding: 0;
+    height: 100dvh;
+  }
+  .qd .phone-stage,
+  .qd .phone {
+    width: 100%;
+    height: 100%;
+  }
+}
