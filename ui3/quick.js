@@ -821,55 +821,40 @@ function ne({ p: t, partnerRole: n, onDone: i }) {
 	});
 }
 var I = "時間になりました！", L = "この後の予定は、お二人で決めましょう。";
-function re({ time: t, onClose: n, onOpen: i }) {
-	let [a, o] = r(!1), s = () => {
-		o(!0), window.setTimeout(n, 320);
-	};
-	return e(() => {
-		let e = window.setTimeout(s, 9e3);
-		return () => window.clearTimeout(e);
-	}, []), /* @__PURE__ */ u("div", {
-		className: `qd-banner ${a ? "out" : ""}`,
-		role: "status",
-		"aria-live": "polite",
-		children: [/* @__PURE__ */ u("button", {
-			className: "qd-banner-main",
-			onClick: () => {
-				i(), s();
-			},
-			children: [/* @__PURE__ */ l("span", {
-				className: "qd-banner-app",
-				children: /* @__PURE__ */ l(k, {
-					name: "clock",
-					size: 17,
-					stroke: 2
-				})
-			}), /* @__PURE__ */ u("span", {
-				className: "qd-banner-text",
+function re({ time: e, onReturn: t }) {
+	return /* @__PURE__ */ l("section", {
+		className: "phone",
+		"aria-labelledby": "end-title",
+		children: /* @__PURE__ */ l("div", {
+			className: "qd-scene qd-end",
+			children: /* @__PURE__ */ u("div", {
+				className: "qd-scene-inner",
 				children: [
-					/* @__PURE__ */ u("span", {
-						className: "qd-banner-meta",
-						children: ["Quick初デート", /* @__PURE__ */ l("span", { children: t })]
+					/* @__PURE__ */ u("div", {
+						className: "qd-scene-eyebrow",
+						children: [/* @__PURE__ */ l(k, {
+							name: "bell",
+							size: 16
+						}), "Quick初デート"]
 					}),
-					/* @__PURE__ */ l("span", {
-						className: "qd-banner-title",
+					/* @__PURE__ */ l("div", {
+						className: "qd-end-time",
+						children: e
+					}),
+					/* @__PURE__ */ l("h2", {
+						id: "end-title",
 						children: I
 					}),
-					/* @__PURE__ */ l("span", {
-						className: "qd-banner-body",
-						children: L
+					/* @__PURE__ */ l("p", { children: L }),
+					/* @__PURE__ */ l("button", {
+						autoFocus: !0,
+						className: "qd-primary",
+						onClick: t,
+						children: "チャットに戻る"
 					})
 				]
-			})]
-		}), /* @__PURE__ */ l("button", {
-			className: "qd-banner-x",
-			onClick: s,
-			"aria-label": "通知を閉じる",
-			children: /* @__PURE__ */ l(k, {
-				name: "close",
-				size: 14
 			})
-		})]
+		})
 	});
 }
 function ie({ time: e, refEl: t }) {
@@ -927,9 +912,9 @@ function R({ state: t, me: i, nowMs: a, actions: o, notes: s, onEndByParticipant
 	let Q = n(void 0);
 	e(() => {
 		let e = t.endAt, n = Q.current === void 0 ? !!e && a() - e < 6e4 : !!e && Q.current !== e;
-		Q.current = e ?? null, n && (V(!1), U(!0));
+		Q.current = e ?? null, n && (V(!1), w(!1), U(!0));
 	}, [t.endAt]), e(() => {
-		H && q("notification_shown", () => o.track("notification_shown", { display: "banner" }));
+		H && q("notification_shown", () => o.track("notification_shown", { display: "fullscreen" }));
 	}, [H]);
 	let ae = (e) => {
 		let n = J;
@@ -1001,7 +986,16 @@ function R({ state: t, me: i, nowMs: a, actions: o, notes: s, onEndByParticipant
 		let s = await o.send(t, n);
 		z((e) => e.filter((e) => e.id !== n)), s || L((e) => e || t);
 	}
-	let de = t.status === "completed", fe = v && !g && !de;
+	let de = t.status === "completed";
+	if (H && J && g) return /* @__PURE__ */ l(re, {
+		time: _(J.start + J.duration),
+		onReturn: () => {
+			U(!1), requestAnimationFrame(() => {
+				G.current?.scrollIntoView({ block: "center" }), W.current?.parentElement?.querySelector("textarea")?.focus({ preventScroll: !0 });
+			});
+		}
+	});
+	let fe = v && !g && !de;
 	return /* @__PURE__ */ u("section", {
 		className: "phone",
 		"aria-label": "チャット画面",
@@ -1149,14 +1143,6 @@ function R({ state: t, me: i, nowMs: a, actions: o, notes: s, onEndByParticipant
 					})
 				})]
 			}),
-			H && J && /* @__PURE__ */ l(re, {
-				time: _(J.start + J.duration),
-				onClose: () => U(!1),
-				onOpen: () => G.current?.scrollIntoView({
-					behavior: "smooth",
-					block: "center"
-				})
-			}),
 			B && J && /* @__PURE__ */ l(ne, {
 				p: J,
 				partnerRole: m,
@@ -1257,7 +1243,9 @@ function z({ phase: e, seen: t, busy: n, run: i }) {
 				/* @__PURE__ */ l("button", {
 					className: "rp-primary",
 					disabled: n || e !== "day",
-					onClick: () => i("notify"),
+					onClick: () => {
+						o(!1), i("notify");
+					},
 					children: "終了時刻まで進める"
 				}),
 				/* @__PURE__ */ l("button", {

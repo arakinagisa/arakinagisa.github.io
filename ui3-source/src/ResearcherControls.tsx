@@ -35,7 +35,7 @@ export function ResearcherControls({
             <button
               className="rp-primary"
               disabled={busy || phase !== "day"}
-              onClick={() => run("notify")}
+              onClick={() => { toggle(false); run("notify"); }}
             >
               終了時刻まで進める
             </button>

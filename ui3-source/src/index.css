@@ -1157,23 +1157,12 @@
 .qd-scene-time { color: #6f7f77; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* STEP7 通知 */
-.qd-banner {
-  position: absolute; z-index: 20; top: 10px; left: 50%; display: flex; width: calc(100% - 20px); max-width: 400px; align-items: flex-start;
-  border: 1px solid rgb(255 255 255 / 80%); border-radius: 20px; background: rgb(255 255 255 / 88%); backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow: 0 14px 38px rgb(24 44 35 / 18%), 0 1px 3px rgb(24 44 35 / 8%);
-  transform: translateX(-50%); animation: qd-slide 520ms cubic-bezier(0.2, 0.9, 0.25, 1.05);
-  transition: transform 320ms ease, opacity 320ms ease;
-}
-.qd-banner.out { opacity: 0; transform: translate(-50%, -24px); }
-.qd-banner-main { display: flex; flex: 1; align-items: flex-start; gap: 11px; padding: 12px 4px 12px 13px; text-align: left; }
-.qd-banner-app { display: grid; width: 36px; height: 36px; flex: none; place-items: center; border-radius: 10px; background: #2f6b50; color: #fff; }
-.qd-banner-text { display: flex; min-width: 0; flex-direction: column; }
-.qd-banner-meta { display: flex; justify-content: space-between; gap: 8px; color: #7c8b84; font-size: 10.5px; font-weight: 600; }
-.qd-banner-meta span { font-weight: 400; font-variant-numeric: tabular-nums; }
-.qd-banner-title { margin-top: 1px; color: #21312b; font-size: 14.5px; font-weight: 800; }
-.qd-banner-body { color: #4a5c53; font-size: 12.5px; line-height: 1.5; }
-.qd-banner-x { display: grid; width: 26px; height: 26px; flex: none; place-items: center; margin: 8px 8px 0 0; border-radius: 50%; color: #8a9891; }
-.qd-banner-x:hover { background: #f1f4f2; }
+.qd-scene.qd-end { cursor: default; overflow-y: auto; }
+.qd-end .qd-scene-inner { width: min(100%, 340px); }
+.qd-end-time { margin: 20px 0 8px; font-size: clamp(44px, 9dvh, 64px); line-height: 1.2; font-weight: 700; color: #21312b; font-variant-numeric: tabular-nums; }
+.qd-end h2 { font-size: 21px; font-weight: 700; color: #21312b; }
+.qd-end p { margin: 10px 0 32px; font-size: 14px; color: #4a5c53; line-height: 1.8; }
+.qd-end button { width: min(100%, 240px); margin: auto; }
 .qd-notice { display: flex; max-width: 330px; align-items: flex-start; gap: 11px; margin: 18px auto 10px; padding: 13px 15px; border: 1px solid #e3eae6; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgb(37 62 51 / 6%); animation: qd-rise 420ms ease-out; }
 .qd-notice-app { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 10px; background: #e6f1eb; color: #2f6b50; }
 .qd-notice-meta { color: #8a9891; font-size: 10.5px; font-variant-numeric: tabular-nums; }

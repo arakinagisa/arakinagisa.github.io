@@ -438,25 +438,19 @@ function DayScene({ p, partnerRole, onDone }: { p: Proposal; partnerRole: Role; 
 const NOTICE_TITLE = "時間になりました！";
 const NOTICE_BODY = "この後の予定は、お二人で決めましょう。";
 
-function Banner({ time, onClose, onOpen }: { time: string; onClose: () => void; onOpen: () => void }) {
-  const [out, setOut] = useState(false);
-  const close = () => { setOut(true); window.setTimeout(onClose, 320); };
-  useEffect(() => {
-    const t = window.setTimeout(close, 9000);
-    return () => window.clearTimeout(t);
-  }, []);
+function EndScene({time, onReturn}: {time: string; onReturn: () => void}) {
   return (
-    <div className={`qd-banner ${out ? "out" : ""}`} role="status" aria-live="polite">
-      <button className="qd-banner-main" onClick={() => { onOpen(); close(); }}>
-        <span className="qd-banner-app"><Icon name="clock" size={17} stroke={2} /></span>
-        <span className="qd-banner-text">
-          <span className="qd-banner-meta">Quick初デート<span>{time}</span></span>
-          <span className="qd-banner-title">{NOTICE_TITLE}</span>
-          <span className="qd-banner-body">{NOTICE_BODY}</span>
-        </span>
-      </button>
-      <button className="qd-banner-x" onClick={close} aria-label="通知を閉じる"><Icon name="close" size={14} /></button>
-    </div>
+    <section className="phone" aria-labelledby="end-title">
+      <div className="qd-scene qd-end">
+        <div className="qd-scene-inner">
+          <div className="qd-scene-eyebrow"><Icon name="bell" size={16} />Quick初デート</div>
+          <div className="qd-end-time">{time}</div>
+          <h2 id="end-title">{NOTICE_TITLE}</h2>
+          <p>{NOTICE_BODY}</p>
+          <button autoFocus className="qd-primary" onClick={onReturn}>チャットに戻る</button>
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -499,7 +493,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<(Msg & { pending: true })[]>([]);
   const [scene, setScene] = useState(false);
-  const [banner, setBanner] = useState(false);
+  const [endVisible, setEndVisible] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
   const sent = useRef(new Set<string>());
@@ -517,7 +511,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
     setShowProfile(false);
     setPending([]);
     setScene(false);
-    setBanner(false);
+    setEndVisible(false);
   }, [state.epoch]);
 
   // 固定チャットのあと、少し間をおいてシステムの提案を表示
@@ -548,11 +542,11 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
     const d = state.endAt;
     const fresh = prevEnd.current === undefined ? !!d && nowMs() - d < 60000 : !!d && prevEnd.current !== d;
     prevEnd.current = d ?? null;
-    if (fresh) {setScene(false); setBanner(true);}
+    if (fresh) {setScene(false); setShowProfile(false); setEndVisible(true);}
   }, [state.endAt]);
   useEffect(() => {
-    if (banner) once("notification_shown", () => actions.track("notification_shown", { display: "banner" }));
-  }, [banner]);
+    if (endVisible) once("notification_shown", () => actions.track("notification_shown", { display: "fullscreen" }));
+  }, [endVisible]);
 
   // メッセージの時刻表示（当日以降は、合意した予定の時刻を基準に進める）
   const timeOf = (at: number) => {
@@ -606,6 +600,15 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   }
 
   const finished = state.status === "completed";
+  if (endVisible && confirmedP && active) {
+    return <EndScene time={hm(confirmedP.start + confirmedP.duration)} onReturn={() => {
+      setEndVisible(false);
+      requestAnimationFrame(() => {
+        noticeRef.current?.scrollIntoView({block: "center"});
+        listRef.current?.parentElement?.querySelector("textarea")?.focus({preventScroll:true});
+      });
+    }} />;
+  }
   const endedEarly = ready && !active && !finished;
 
   return (
@@ -708,11 +711,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
           <Icon name="send" size={19} />
         </button>
       </form>
-
-      {banner && confirmedP && (
-        <Banner time={hm(confirmedP.start + confirmedP.duration)} onClose={() => setBanner(false)}
-          onOpen={() => noticeRef.current?.scrollIntoView({ behavior: "smooth", block: "center" })} />
-      )}
 
       {scene && confirmedP && <DayScene p={confirmedP} partnerRole={partnerRole} onDone={() => setScene(false)} />}
 
