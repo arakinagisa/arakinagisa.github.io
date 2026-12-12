@@ -14,6 +14,7 @@ declare
   msg text;
   mid text;
   stamp timestamptz;
+  history jsonb;
 begin
   if p_room is null or p_room !~ '^ui3-p(0[1-9]|10)$' then raise exception 'invalid room'; end if;
   perform 1 from exp_ui3_rooms where room_id=p_room for update;
@@ -51,7 +52,7 @@ begin
   v:=(q->>'version')::int;
   phase:=q->>'phase';
   stamp:=clock_timestamp();
-  if p_action='read' then return (st - 'settings' - 'session' - 'preset')||jsonb_build_object('plan',q);
+  if p_action='read' then null;
   elsif s.status not in ('not_started','in_progress') then raise exception 'closed';
   else
     update exp_ui3v2_sessions set status='in_progress',experiment_started_at=coalesce(experiment_started_at,stamp),
@@ -65,12 +66,15 @@ begin
         case when who='participant' then s.participant_gender when s.participant_gender='female' then 'male' else 'female' end,
         msg,'quick_date',s.session_type,s.id) on conflict(id) do nothing;
     else
-      if p_version is distinct from v and not (p_action='agree' and p_version is not null and p_version=(q->>'proposal')::int) then raise exception 'stale version'; end if;
-      if p_action='propose' and phase in ('suggested','proposed') then
+      if p_action='interrupt' and who='participant' then
+        q:=q||'{"phase":"interrupted"}'::jsonb;
+      elsif p_version is distinct from v and not (p_action='agree' and p_version is not null and p_version=(q->>'proposal')::int) then raise exception 'stale version';
+      elsif p_action='propose' and phase in ('suggested','proposed') then
         start_at:=(p_data->>'start')::timestamp;
         hours:=(p_data->>'hours')::int;
         if start_at is null or not isfinite(start_at) or hours is null or hours not in (1,2)
           or to_char(start_at,'YYYY-MM-DD"T"HH24:MI')<>p_data->>'start'
+          or start_at::time not between time '10:00' and time '21:00'
           or extract(minute from start_at) not in (0,30) then raise exception 'invalid plan'; end if;
         q:=jsonb_build_object('phase','proposed','participant',false,'researcher',false,'proposal',v+1,
           'start',p_data->>'start','hours',hours,'end',to_char(start_at+make_interval(hours=>hours),'YYYY-MM-DD"T"HH24:MI'));
@@ -91,9 +95,18 @@ begin
       end if;
       q:=q||jsonb_build_object('version',v+1);
       if not exp_ui3v2_log(s,who,'quick:'||p_action,q,'quick:'||(v+1),stamp) then raise exception 'duplicate'; end if;
+      if p_action='interrupt' then
+        update exp_ui3v2_sessions set status='ended_early',end_reason='manual',ended_by=who,
+          feature_ended_at=stamp,experiment_ended_at=stamp where id=s.id;
+      end if;
     end if;
+    st:=exp_ui3v2_state(p_room,who);
   end if;
-  return (exp_ui3v2_state(p_room,who) - 'settings' - 'session' - 'preset')||jsonb_build_object('plan',q);
+  -- Reconstruct the chat timeline from the existing event log; no extra tracking.
+  select jsonb_agg(jsonb_build_object('action',substr(event_type,7),'at',exp_ui3v2_ms(occurred_at),
+    'side',side,'plan',detail) order by id) into history
+    from exp_ui3v2_events where session_id=s.id and event_type like 'quick:%';
+  return (st - 'settings' - 'session' - 'preset')||jsonb_build_object('plan',q,'history',history);
 end $$;
 
 -- Prevent stale clients from ending Quick sessions via the old chat RPC.
@@ -101,6 +114,9 @@ create or replace function public.quick_date_guard()
 returns trigger language plpgsql security definer set search_path=public,pg_temp as $$
 begin
   if exists(select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:suggested') then
+    if new.status='ended_early' and new.ended_by='participant' and exists(
+      select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:interrupt' and side='participant'
+    ) then return new; end if;
     perform exp_ui3v2_require_researcher();
     if new.status='completed' and not exists(
       select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:seen'
