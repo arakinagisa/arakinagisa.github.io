@@ -94,3 +94,27 @@ export function findInvitation(messages: Pick<Msg, "body" | "side">[]) {
 
 // 実験用の架空の日時（日本時間）。滞在時間は送信した誘い文から取得。
 export const DEMO_START = "2026-12-20T13:00";
+
+// 固定会話と同様に表示専用。送信済みの返信時刻を基準に両画面で再生する。
+export function scheduleDialogue(messages: (Pick<Msg, "body" | "side"> & {sentAt: number})[]): Msg[] {
+  const index = messages.findIndex(m => m.body === invitation(1) || m.body === invitation(2));
+  if (index < 0) return [];
+  const sender = messages[index].side;
+  const reply = messages.slice(index + 1).find(m => m.side !== sender &&
+    /^(?:はい[、,！!\s]*)?(?:いい|良い)ですよ[!！。\s]*$/u.test(m.body.trim()));
+  if (!reply) return [];
+  const [date, time] = DEMO_START.split("T");
+  const [h, min] = time.split(":").map(Number);
+  const end = hm(h * 60 + min + (messages[index].body === invitation(1) ? 60 : 120));
+  return [
+    `では、${dateLabel(date)}の${time}からはどうですか？`,
+    `大丈夫です。${end}までですね。`,
+    "はい。当日はよろしくお願いします！",
+    "こちらこそ、よろしくお願いします。"
+  ].map((body, i) => ({
+    id: "schedule-" + i,
+    side: i % 2 ? reply.side : sender,
+    body,
+    at: reply.sentAt + 1600 * (i + 1),
+  }));
+}

@@ -59,3 +59,15 @@ assert.equal(direct.confirmedId,1);
 assert.equal(direct.proposals[0].duration,120);
 assert.equal(direct.dayAt,150);
 assert.equal(direct.endAt,160);
+
+import {scheduleDialogue} from '../ui3-source/src/experiment.ts';
+for (const hours of [1,2]) {
+  const invite = {side:'researcher',body:invitation(hours),sentAt:20};
+  const reply = {side:'participant',body:'いいですよ！',sentAt:200};
+  assert.deepEqual(scheduleDialogue([invite,{...reply,body:'難しいです'}]),[]);
+  assert.deepEqual(scheduleDialogue([invite,{...reply,side:invite.side}]),[]);
+  const lines = scheduleDialogue([invite,reply,reply]);
+  assert.deepEqual(lines.map(m=>m.side),['researcher','participant','researcher','participant']);
+  assert.ok(lines[1].body.includes(hours===1?'14:00':'15:00'));
+  assert.equal(lines[0].at,1800);
+}

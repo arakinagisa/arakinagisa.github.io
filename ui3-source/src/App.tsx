@@ -11,7 +11,7 @@ import {
   request,
   type Action,
 } from "./quickDateApi";
-import { ROOMS, pidOf } from "./experiment";
+import { ROOMS, pidOf, scheduleDialogue } from "./experiment";
 import "./index.css";
 import "./survey.css";
 
@@ -109,11 +109,21 @@ function App() {
     }, 500);
     return () => clearInterval(id);
   }, [epoch, phase, s?.plan?.seen]);
+  const dialogue = scheduleDialogue(s?.messages ?? []);
+  const [, refresh] = useState(0);
+  const now = Date.now() + offset.current;
+  const next = phase === "suggested" ? dialogue.find(m => m.at > now)?.at : undefined;
+  useEffect(() => {
+    if (!next) return;
+    const timer = window.setTimeout(() => refresh(n => n + 1), Math.max(0, next - Date.now() - offset.current) + 10);
+    return () => clearTimeout(timer);
+  }, [next, epoch]);
   if (!s?.ready)
     return <main className="app-shell">{error || "接続を待っています…"}</main>;
   const controls = s.side === "researcher" && (
     <ResearcherControls
       key={epoch}
+      playing={!!next}
       messages={s.messages}
       busy={busy}
       phase={phase}
@@ -139,6 +149,7 @@ function App() {
       />
     );
   const state = adapt(s);
+  state.messages.push(...dialogue.filter(m => m.at <= now && (!state.dayAt || m.at < state.dayAt)));
   const actions: Actions = {
     send: (body, id) => run("chat", { body, id }),
     invite: (body, id) => run("invite", { body, id }),

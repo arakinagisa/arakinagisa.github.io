@@ -6,12 +6,14 @@ import {
   type Msg,
 } from "./experiment";
 export function ResearcherControls({
+  playing,
   messages,
   phase,
   seen,
   busy,
   run,
 }: {
+  playing: boolean;
   messages: Pick<Msg, "body" | "side">[];
   phase?: string;
   seen?: boolean;
@@ -39,11 +41,11 @@ export function ResearcherControls({
               </p>
             )}
             {phase === "suggested" && (
-              <p>{invite?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。"}</p>
+              <p>{playing ? "日程調整の会話を再生中です。" : invite?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。"}</p>
             )}
             <button
               className="rp-primary"
-              disabled={busy || !(phase === "confirmed" || (phase === "suggested" && invite?.replied))}
+              disabled={busy || playing || !(phase === "confirmed" || (phase === "suggested" && invite?.replied))}
               onClick={() => run("day", {start: DEMO_START, count: messages.length})}
             >
               デート当日に進む

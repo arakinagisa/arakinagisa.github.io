@@ -215,7 +215,7 @@ function EndScene({time, onReturn}: {time: string; onReturn: () => void}) {
     <section className="phone" aria-labelledby="end-title">
       <div className="qd-scene qd-end">
         <div className="qd-scene-inner">
-          <div className="qd-scene-eyebrow"><Icon name="bell" size={16} />Quick初デート</div>
+          <div className="qd-scene-eyebrow"><Icon name="bell" size={22} /></div>
           <div className="qd-end-time">{time}</div>
           <h2 id="end-title">{NOTICE_TITLE}</h2>
           <p>{NOTICE_BODY}</p>
@@ -231,7 +231,7 @@ function NoticeItem({ time, refEl }: { time: string; refEl: React.Ref<HTMLDivEle
     <div className="qd-notice" ref={refEl}>
       <span className="qd-notice-app"><Icon name="bell" size={16} stroke={2} /></span>
       <div>
-        <div className="qd-notice-meta">Quick初デート · {time}</div>
+        <div className="qd-notice-meta">{time}</div>
         <div className="qd-notice-title">{NOTICE_TITLE}</div>
         <div className="qd-notice-body">{NOTICE_BODY}</div>
       </div>
