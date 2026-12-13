@@ -1,9 +1,9 @@
 const harutoImg="/ui3/assets/haruto-zzjqTduZ.webp";
 const nanamiImg="/ui3/assets/nanami-BkYSOIl3.webp";
-import { FormEvent, ReactNode, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import {
-  activeProposal, clock, dateLabel, dayParts, durLabel, hm, TIME_GROUPS, upcomingDates,
-  type Duration, type Msg, type Proposal, type Role, type ServerState, type Side,
+  clock, dateLabel, dayParts, durLabel, hm, invitation, findInvitation,
+  type Msg, type Proposal, type Role, type ServerState, type Side,
 } from "./experiment";
 
 export const PEOPLE: Record<Role, { name: string; label: string; img: string; hobby: string; bio: string }> = {
@@ -25,16 +25,14 @@ export const PEOPLE: Record<Role, { name: string; label: string; img: string; ho
 
 // シチュエーション提示用の固定履歴（保存しない）。分 = 体験開始時刻からのずれ
 const FIXED_CHAT: { role: Role; text: string; ago: number }[] = [
-  { role: "male", text: "今度よかったら会いませんか？", ago: 9 },
-  { role: "female", text: "いいですね！ぜひ😊", ago: 7 },
-  { role: "male", text: "日程どうしましょうか？", ago: 6 },
+  { role: "male", text: "休日は何をしていることが多いですか？", ago: 9 },
+  { role: "female", text: "カフェ巡りが好きで、よく行きます！", ago: 7 },
+  { role: "male", text: "カフェ巡り好きなんですね！", ago: 6 },
 ];
 
-export type PlanInput = { date: string; start: number; duration: Duration };
 export type Actions = {
   send: (body: string, id: string) => Promise<boolean>;
-  propose: (p: PlanInput) => Promise<string | null>; // エラーメッセージ（成功時 null）
-  agree: (id: number) => Promise<string | null>;
+  invite: (body: string, id: string) => Promise<boolean>;
   track: (action: string, detail?: Record<string, string>) => void;
 };
 
@@ -92,265 +90,39 @@ function useShown<T extends HTMLElement>(active: boolean, onShown: () => void) {
   return ref;
 }
 
-const newId = () => `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
-
-/* ───────── STEP2: システムからの提案カード ───────── */
-function SuggestCard({ state, onPropose, disabled, onShown }: {
-  state: "open" | "proposed" | "confirmed"; onPropose: () => void; disabled: boolean; onShown: () => void;
-}) {
-  const ref = useShown<HTMLDivElement>(true, onShown);
-  return (
-    <div className="qd-suggest" ref={ref}>
-      <div className="qd-brand">
-        <span className="qd-mark"><Icon name="clock" size={14} stroke={2} /></span>
-        Quick初デート
-        <span className="qd-new">NEW</span>
-      </div>
-      <h3 className="qd-suggest-title">1〜2時間の初デートを<br />しませんか？</h3>
-
-      <div className="qd-illust" aria-hidden="true">
-        <span className="qd-illust-dot" />
-        <span className="qd-illust-bar"><em>1〜2時間</em></span>
-        <span className="qd-illust-bell"><Icon name="bell" size={13} stroke={2} /></span>
-      </div>
-
-      <ul className="qd-points">
-        <li><span><Icon name="calendar" size={16} /></span>日時と滞在時間を事前に決める</li>
-        <li><span><Icon name="users" size={16} /></span>お二人が同意すると予定が確定</li>
-        <li><span><Icon name="bell" size={16} /></span>終了時刻にお二人へ同時に通知</li>
-      </ul>
-
-      {state === "open" ? (
-        <button className="qd-primary" onClick={onPropose} disabled={disabled}>
-          <Icon name="calendar" size={17} />日時を提案する
-        </button>
-      ) : (
-        <div className="qd-suggest-done">
-          <Icon name="check" size={15} stroke={2.2} />
-          {state === "proposed" ? "日時の提案があります" : "予定が決まりました"}
-        </div>
-      )}
-    </div>
-  );
-}
-
-/* ───────── STEP3: 日時・滞在時間の設定（ボトムシート） ───────── */
-function PlanSheet({ preset, partnerName, onSubmit, onClose, onShown }: {
-  preset: PlanInput | null; partnerName: string;
-  onSubmit: (p: PlanInput) => Promise<string | null>; onClose: () => void; onShown: () => void;
-}) {
-  const [date, setDate] = useState<string | null>(preset?.date ?? null);
-  const [start, setStart] = useState<number | null>(preset?.start ?? null);
-  const [duration, setDuration] = useState<Duration | null>(preset?.duration ?? null);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const [closing, setClosing] = useState(false);
-  const ref = useShown<HTMLDivElement>(true, onShown);
-  const dates = useMemo(() => {
-    const ds = upcomingDates();
-    return preset && !ds.includes(preset.date) ? [preset.date, ...ds] : ds;
-  }, []);
-  const end = start !== null && duration ? start + duration : null;
-  const complete = !!date && start !== null && !!duration;
-  const same = !!preset && preset.date === date && preset.start === start && preset.duration === duration;
-
-  const close = () => {
-    if (busy) return;
-    setClosing(true);
-    window.setTimeout(onClose, 200);
-  };
+function SuggestCard({ invite }: Pick<Actions, "invite">) {
+  const [hours, choose] = useState<number>();
+  const [sending, setSending] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (hours) ref.current?.scrollIntoView({ block: "nearest" });
+  }, [hours]);
   async function submit() {
-    if (!complete || busy) return;
-    setBusy(true);
-    setError("");
-    const err = await onSubmit({ date: date!, start: start!, duration: duration! });
-    setBusy(false);
-    if (err) setError(err);
-    else {
-      setClosing(true);
-      window.setTimeout(onClose, 200);
-    }
+    if (!hours || sending) return;
+    setSending(true);
+    try { await invite(invitation(hours), crypto.randomUUID()); }
+    finally { setSending(false); }
   }
-
   return (
-    <div className={`qd-layer ${closing ? "closing" : ""}`} onClick={close}>
-      <div className="qd-sheet" ref={ref} role="dialog" aria-modal="true" aria-label="日時を提案" onClick={(e) => e.stopPropagation()}>
-        <div className="qd-grip" />
-        <div className="qd-sheet-head">
-          <div className="qd-sheet-title">{preset ? "別の日時を提案" : "日時を提案"}</div>
-          <button className="qd-icon-btn" onClick={close} aria-label="閉じる"><Icon name="close" size={18} /></button>
-        </div>
-
-        <div className={`qd-preview ${complete ? "complete" : ""}`} aria-live="polite">
-          <div className="qd-preview-date">{date ? dateLabel(date) : "日付を選んでください"}</div>
-          <div className="qd-preview-time">
-            <span className={start !== null ? "" : "ph"}>{start !== null ? hm(start) : "--:--"}</span>
-            <span className="qd-preview-line"><i style={{ width: duration ? `${(duration / 120) * 100}%` : "0%" }} /></span>
-            <span key={end ?? "x"} className={`qd-preview-end ${end ? "pop" : "ph"}`}>{end ? hm(end) : "--:--"}</span>
-          </div>
-          <div className="qd-preview-meta">
-            {duration ? <><Icon name="clock" size={13} />滞在時間 {durLabel(duration)}</> : "開始時刻と滞在時間を選ぶと終了時刻が決まります"}
-          </div>
-        </div>
-
-        <div className="qd-sheet-body">
-          <section className="qd-field">
-            <h4>日付</h4>
-            <div className="qd-dates" role="radiogroup" aria-label="日付">
-              {dates.map((d, i) => {
-                const p = dayParts(d);
-                const showMonth = i === 0 || p.day === 1;
-                return (
-                  <button key={d} role="radio" aria-checked={date === d} aria-label={dateLabel(d)}
-                    className={`qd-date ${date === d ? "on" : ""} ${p.dow === 0 || p.dow === 6 ? "weekend" : ""}`}
-                    onClick={() => setDate(d)}>
-                    <span className="qd-date-month">{showMonth ? `${p.month}月` : ""}</span>
-                    <span className="qd-date-wd">{p.wd}</span>
-                    <span className="qd-date-day">{p.day}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          <section className="qd-field">
-            <h4>開始時刻</h4>
-            <div className="qd-times" role="radiogroup" aria-label="開始時刻">
-              {TIME_GROUPS.map((g) => (
-                <div className="qd-time-group" key={g.label}>
-                  <span className="qd-time-label">{g.label}</span>
-                  <div className="qd-time-grid">
-                    {g.times.map((t) => (
-                      <button key={t} role="radio" aria-checked={start === t} className={`qd-time ${start === t ? "on" : ""}`} onClick={() => setStart(t)}>
-                        {hm(t)}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </section>
-
-          <section className="qd-field">
-            <h4>滞在時間</h4>
-            <div className="qd-durations" role="radiogroup" aria-label="滞在時間">
-              {([60, 120] as Duration[]).map((d) => (
-                <button key={d} role="radio" aria-checked={duration === d} className={`qd-duration ${duration === d ? "on" : ""}`} onClick={() => setDuration(d)}>
-                  <span className="qd-duration-main">{durLabel(d)}</span>
-                  <span className="qd-duration-sub">{start !== null ? `${hm(start)}〜${hm(start + d)}` : `${d}分`}</span>
-                  <span className="qd-radio" />
-                </button>
-              ))}
-            </div>
-          </section>
-        </div>
-
-        <div className="qd-sheet-foot">
-          {error && <div className="form-warn">{error}</div>}
-          <p className="qd-foot-note">{partnerName}さんにも表示され、お二人が同意すると予定が決まります。</p>
-          <div className="qd-foot-actions">
-            <button className="qd-ghost" onClick={close} disabled={busy}>キャンセル</button>
-            <button className="qd-primary" onClick={submit} disabled={!complete || busy || same}>
-              {busy ? "送信しています…" : "この内容で提案する"}
-            </button>
-          </div>
-        </div>
+    <div className="qd-suggest cafe" ref={ref}>
+      <div className="qd-brand">
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4zM17 9h2a3 3 0 0 1 0 6h-2M6 2v2m4-2v2m4-2v2"/>
+        </svg>Quick初デート
       </div>
+      <h3 className="qd-suggest-title">今度、短時間のカフェデートに誘ってみませんか？</h3>
+      <div className="cafe-options" role="radiogroup" aria-label="滞在時間">
+        {[1, 2].map(h => <label key={h}><input type="radio" name="hours" checked={hours === h}
+          disabled={sending} onChange={() => choose(h)} />{h}時間</label>)}
+      </div>
+      {hours && <div className="cafe-preview" aria-live="polite"><small>送信するメッセージ</small>{invitation(hours)}</div>}
+      <button className="qd-primary" disabled={!hours || sending} onClick={submit}>
+        {sending ? "送信中…" : "このメッセージを送信する"}
+      </button>
     </div>
   );
 }
 
-/* ───────── STEP4: 提案された予定 ───────── */
-function ProposalCard({ p, me, myRole, partnerRole, confirmed, canAct, onAgree, onCounter }: {
-  p: Proposal; me: Side; myRole: Role; partnerRole: Role; confirmed: boolean; canAct: boolean;
-  onAgree: () => Promise<string | null>; onCounter: () => void;
-}) {
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState("");
-  const mine = p.by === me;
-  const partner = PEOPLE[partnerRole].name;
-  const myAgreed = !!(me === "participant" ? p.pAgreedAt : p.rAgreedAt);
-  const partnerAgreed = !!(me === "participant" ? p.rAgreedAt : p.pAgreedAt);
-  const range = `${hm(p.start)}〜${hm(p.start + p.duration)}`;
-
-  if (p.supersededAt !== null) {
-    return (
-      <div className={`qd-prop-row ${mine ? "mine" : ""}`}>
-        <div className="qd-prop-old">
-          <Icon name="calendar" size={14} />
-          <span className="qd-old-text">{dateLabel(p.date)} {range}</span>
-          <span className="qd-old-tag">変更済み</span>
-        </div>
-      </div>
-    );
-  }
-  if (confirmed) {
-    return (
-      <div className={`qd-prop-row ${mine ? "mine" : ""}`}>
-        <div className="qd-prop-old agreed">
-          <Icon name="check" size={14} stroke={2.2} />
-          <span className="qd-old-text">{dateLabel(p.date)} {range}</span>
-          <span className="qd-old-tag">お二人が同意</span>
-        </div>
-      </div>
-    );
-  }
-
-  const state = myAgreed ? "me" : partnerAgreed ? "partner" : "none";
-  async function agree() {
-    setBusy(true);
-    setError("");
-    const err = await onAgree();
-    setBusy(false);
-    if (err) setError(err);
-  }
-  return (
-    <div className={`qd-prop-row ${mine ? "mine" : ""}`}>
-      {!mine && <Avatar role={partnerRole} size="small" />}
-      <div className={`qd-prop state-${state}`}>
-        <div className="qd-prop-label">
-          <Icon name="calendar" size={14} />
-          {mine ? "あなたが日時を提案しました" : `${partner}さんから日時の提案`}
-        </div>
-        <div className="qd-prop-date">{dateLabel(p.date)}</div>
-        <div className="qd-prop-time">
-          <span>{hm(p.start)}</span><span className="qd-prop-dash">〜</span><span>{hm(p.start + p.duration)}</span>
-          <span className="qd-chip">{durLabel(p.duration)}</span>
-        </div>
-
-        <div className="qd-consent">
-          <div className="qd-consent-avatars">
-            <span className={`qd-ca ${myAgreed ? "ok" : ""}`}><Avatar role={myRole} size="tiny" />{myAgreed && <i><Icon name="check" size={9} stroke={3} /></i>}</span>
-            <span className={`qd-ca ${partnerAgreed ? "ok" : ""}`}><Avatar role={partnerRole} size="tiny" />{partnerAgreed && <i><Icon name="check" size={9} stroke={3} /></i>}</span>
-          </div>
-          <div className="qd-consent-text">
-            {state === "none" && "お二人が同意すると予定が決まります"}
-            {state === "me" && <>{partner}さんの同意を待っています<span className="typing-dots"><i /><i /><i /></span></>}
-            {state === "partner" && <><b>{partner}さんが同意しました</b><br />あなたが同意すると予定が決まります</>}
-          </div>
-        </div>
-
-        {canAct && (
-          <div className="qd-prop-actions">
-            {error && <div className="form-warn">{error}</div>}
-            {!myAgreed ? (
-              <button className="qd-primary small" onClick={agree} disabled={busy}>
-                <Icon name="check" size={16} stroke={2.2} />{busy ? "送信しています…" : "この予定に同意する"}
-              </button>
-            ) : (
-              <div className="qd-agreed-pill"><Icon name="check" size={14} stroke={2.4} />同意しました</div>
-            )}
-            <button className="qd-text-btn" onClick={onCounter} disabled={busy}>
-              <Icon name="repeat" size={14} />別の日時を提案する
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-/* ───────── STEP5: 予定の確定 ───────── */
 function ConfirmedCard({ p, myRole, partnerRole }: { p: Proposal; myRole: Role; partnerRole: Role }) {
   const end = hm(p.start + p.duration);
   return (
@@ -365,7 +137,7 @@ function ConfirmedCard({ p, myRole, partnerRole }: { p: Proposal; myRole: Role; 
         <div className="qd-confirm-sub">{PEOPLE[myRole].name}さん・{PEOPLE[partnerRole].name}さんが同意済み</div>
       </div>
 
-      <div className="qd-confirm-date">{dateLabel(p.date)}</div>
+      <div className="qd-confirm-date">カフェ・{dateLabel(p.date)}</div>
 
       <div className="qd-tl">
         <div className="qd-tl-pt">
@@ -472,7 +244,6 @@ type Item =
   | { k: "fixed"; i: number; at: number }
   | { k: "suggest"; at: number }
   | { k: "msg"; m: Msg & { pending?: boolean }; at: number }
-  | { k: "prop"; p: Proposal; at: number }
   | { k: "confirm"; at: number }
   | { k: "day"; at: number }
   | { k: "notice"; at: number };
@@ -488,7 +259,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   const ready = state.ready;
 
   const [revealed, setRevealed] = useState(false);
-  const [sheet, setSheet] = useState<{ op: string; preset: PlanInput | null } | null>(null);
   const [showProfile, setShowProfile] = useState(false);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<(Msg & { pending: true })[]>([]);
@@ -507,7 +277,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   // ルーム初期化（epoch 変更）で一時状態を戻す
   useEffect(() => {
     setRevealed(false);
-    setSheet(null);
     setShowProfile(false);
     setPending([]);
     setScene(false);
@@ -522,9 +291,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   }, [ready, revealed, state.epoch]);
 
   const confirmedP = state.proposals.find((p) => p.id === state.confirmedId) ?? null;
-  const current = activeProposal(state.proposals);
-  useEffect(()=>{setSheet(null)},[current?.id,state.confirmedId]);
-  const canPropose = active && revealed && !state.confirmedAt && !state.dayAt;
 
   // 当日・終了時刻への切り替えは、このページを開いている間に起きたとき（または直後に開いたとき）だけ演出する
   const prevDay = useRef<number | null | undefined>(undefined);
@@ -560,10 +326,9 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   const items: Item[] = [];
   if (ready) {
     FIXED_CHAT.forEach((_, i) => items.push({ k: "fixed", i, at: -3 + i }));
-    if (revealed) items.push({ k: "suggest", at: 0 });
+    if (active && revealed && !state.proposals.length && !findInvitation(state.messages)) items.push({ k: "suggest", at: 0 });
     const ids = new Set(state.messages.map((m) => m.id));
     for (const m of [...state.messages, ...pending.filter((m) => !ids.has(m.id))]) items.push({ k: "msg", m, at: m.at });
-    for (const p of state.proposals) items.push({ k: "prop", p, at: p.at });
     if (state.confirmedAt && confirmedP) items.push({ k: "confirm", at: state.confirmedAt });
     if (state.dayAt && confirmedP) items.push({ k: "day", at: state.dayAt });
     if (state.endAt && confirmedP) items.push({ k: "notice", at: state.endAt });
@@ -573,18 +338,11 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [items.length, revealed, state.proposals.map((p) => `${p.pAgreedAt}${p.rAgreedAt}`).join()]);
+  }, [items.length, state.messages.length, revealed, state.proposals.map((p) => `${p.pAgreedAt}${p.rAgreedAt}`).join()]);
 
   const chatRef = useShown<HTMLDivElement>(ready && active, () => once("chat_shown", () => actions.track("chat_shown")));
   const noticeShownRef = useShown<HTMLDivElement>(!!state.endAt && !!confirmedP, () =>
     once("notice_viewed", () => actions.track("notification_shown", { display: "chat" })));
-
-  function openSheet(preset: PlanInput | null) {
-    if (!canPropose) return;
-    const op = newId();
-    setSheet({ op, preset });
-    actions.track("sheet_opened", { mode: preset ? "counter" : "new" });
-  }
 
   async function send(e?: FormEvent) {
     e?.preventDefault();
@@ -653,11 +411,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
               );
             }
             case "suggest":
-              return (
-                <SuggestCard key="suggest" state={state.confirmedAt ? "confirmed" : current ? "proposed" : "open"}
-                  disabled={!canPropose} onPropose={() => openSheet(null)}
-                  onShown={() => once("suggest_shown", () => actions.track("suggestion_shown"))} />
-              );
+              return <SuggestCard key={state.epoch} invite={actions.invite} />;
             case "msg": {
               const mine = it.m.side === me;
               return (
@@ -670,13 +424,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
                 </div>
               );
             }
-            case "prop":
-              return (
-                <ProposalCard key={`p${it.p.id}`} p={it.p} me={me} myRole={myRole} partnerRole={partnerRole}
-                  confirmed={it.p.id === state.confirmedId} canAct={canPropose}
-                  onAgree={() => actions.agree(it.p.id)}
-                  onCounter={() => openSheet({ date: it.p.date, start: it.p.start, duration: it.p.duration })} />
-              );
             case "confirm":
               return confirmedP && <ConfirmedCard key="confirm" p={confirmedP} myRole={myRole} partnerRole={partnerRole} />;
             case "day":
@@ -713,13 +460,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
       </form>
 
       {scene && confirmedP && <DayScene p={confirmedP} partnerRole={partnerRole} onDone={() => setScene(false)} />}
-
-      {sheet && (
-        <PlanSheet key={sheet.op} preset={sheet.preset} partnerName={partner.name}
-          onShown={() => {}}
-          onSubmit={(p) => actions.propose(p)}
-          onClose={() => setSheet(null)} />
-      )}
 
       {showProfile && (
         <div className="modal-layer profile-layer" onClick={() => { setShowProfile(false); actions.track("profile_closed"); }}>

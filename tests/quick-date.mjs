@@ -32,3 +32,20 @@ assert.equal(restored.confirmedAt,104);
 assert.equal(restored.endAt,106);
 assert.equal(restored.proposals[1].rAgreedAt,103);
 console.log('Quick date timeline and date settings passed');
+
+import {invitation,findInvitation} from '../ui3-source/src/experiment.ts';
+for(const hours of [1,2]){
+  const messages=[{side:'participant',body:'カフェ巡りが好きで、よく行きます！'}];
+  assert.equal(findInvitation(messages),null);
+  messages.push({side:'researcher',body:invitation(hours)});
+  assert.deepEqual(findInvitation(messages),{hours,replied:false});
+  messages.push({side:'participant',body:'来週の予定を確認します'});
+  assert.deepEqual(findInvitation(messages),{hours,replied:true});
+  messages.forEach((m,i)=>Object.assign(m,{id:String(i),sentAt:i}));
+  assert.equal(adapt({...raw,messages,history:[]}).confirmedAt,null);
+  const confirmed=adapt({...raw,messages,history:[
+    {action:'confirm',side:'researcher',at:125,plan:{...plan,hours,phase:'confirmed'}}
+  ]});
+  assert.equal(confirmed.confirmedAt,125);
+  assert.equal(confirmed.proposals[0].duration,60*hours);
+}

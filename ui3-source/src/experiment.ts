@@ -80,3 +80,14 @@ export const clock = (ms: number) => {
 
 /** 現在有効な（置き換えられていない）提案 */
 export const activeProposal = (ps: Proposal[]) => ps.find((p) => p.supersededAt === null) ?? null;
+
+export const invitation = (hours: number) => `今度、カフェで${hours}時間だけでもお話ししませんか？`;
+export function findInvitation(messages: Pick<Msg, "body" | "side">[]) {
+  const index = messages.findIndex(m => m.body === invitation(1) || m.body === invitation(2));
+  if (index < 0) return null;
+  const first = messages[index];
+  return {
+    hours: first.body === invitation(1) ? 1 : 2,
+    replied: messages.slice(index + 1).some(m => m.side !== first.side),
+  };
+}

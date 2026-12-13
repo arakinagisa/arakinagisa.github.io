@@ -1274,3 +1274,15 @@
 .dc-actions button:hover:not(:disabled) { background: #313b37; }
 .dc-actions button:disabled { opacity: 0.35; cursor: not-allowed; }
 .dc-actions .dc-reset { border-color: transparent; background: transparent; color: #a8b5af; }
+
+.qd-suggest.cafe { max-width: 380px; padding: 16px; border-radius: 16px; font-size: 15px; }
+.cafe .qd-brand, .cafe .qd-suggest-title { font-size: 16px; color: #21312b; }
+.cafe .qd-brand svg { color: #2f6b50; }
+.cafe-options, .cafe-options label { display: flex; align-items: center; gap: 8px; }
+.cafe-options { gap: 22px; margin: 8px 0; }
+.cafe-options label { min-height: 40px; cursor: pointer; }
+.cafe-options input { accent-color: #2f6b50; width: 19px; height: 19px; }
+.cafe-preview { padding: 12px; background: #edf4ef; border-radius: 10px; margin-bottom: 12px; line-height: 1.6; }
+.cafe-preview small { display: block; color: #55665d; }
+.cafe .qd-primary { width: 100%; border-radius: 10px; }
+.cafe .qd-suggest-title, .cafe-preview { text-wrap: balance; }

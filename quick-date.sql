@@ -13,6 +13,7 @@ declare
   hours int;
   msg text;
   mid text;
+  invites constant text[] := array['今度、カフェで1時間だけでもお話ししませんか？','今度、カフェで2時間だけでもお話ししませんか？'];
   stamp timestamptz;
   history jsonb;
 begin
@@ -57,10 +58,13 @@ begin
   else
     update exp_ui3v2_sessions set status='in_progress',experiment_started_at=coalesce(experiment_started_at,stamp),
       feature_started_at=coalesce(feature_started_at,stamp) where id=s.id and status='not_started';
-    if p_action='chat' then
+    if p_action in ('chat','invite') then
       msg:=btrim(p_data->>'body');
       mid:=s.id||':'||who||':'||((p_data->>'id')::uuid)::text;
       if msg is null or length(msg) not between 1 and 2000 or mid is null then raise exception 'invalid message'; end if;
+      if p_action='invite' and (phase<>'suggested' or not (msg=any(invites)) or exists (
+        select 1 from exp_ui3v2_messages where session_id=s.id and body=any(invites) and id<>mid
+      )) then raise exception 'invalid invitation'; end if;
       insert into exp_ui3v2_messages(id,participant_id,participant_gender,room_id,epoch,sender_side,sender_role,body,chat_type,session_type,session_id)
         values(mid,s.participant_id,s.participant_gender,p_room,s.epoch,who,
         case when who='participant' then s.participant_gender when s.participant_gender='female' then 'male' else 'female' end,
@@ -68,19 +72,24 @@ begin
     else
       if p_action='interrupt' and who='participant' then
         q:=q||'{"phase":"interrupted"}'::jsonb;
-      elsif p_version is distinct from v and not (p_action='agree' and p_version is not null and p_version=(q->>'proposal')::int) then raise exception 'stale version';
-      elsif p_action='propose' and phase in ('suggested','proposed') then
+      elsif p_version is distinct from v then raise exception 'stale version';
+      elsif who='researcher' and p_action='confirm' and phase='suggested' then
+        -- Only the researcher evaluates agreement. Check freshness and a reply, not sentiment.
+        if (p_data->>'count')::bigint is distinct from
+          (select count(*) from exp_ui3v2_messages where session_id=s.id)
+          or not exists (
+            select 1 from (select sender_side,sent_at from exp_ui3v2_messages
+              where session_id=s.id and body=any(invites) order by sent_at,id limit 1) i
+            join exp_ui3v2_messages r on r.session_id=s.id and r.sender_side<>i.sender_side and r.sent_at>i.sent_at
+          ) then raise exception 'check chat'; end if;
         start_at:=(p_data->>'start')::timestamp;
         hours:=(p_data->>'hours')::int;
         if start_at is null or not isfinite(start_at) or hours is null or hours not in (1,2)
           or to_char(start_at,'YYYY-MM-DD"T"HH24:MI')<>p_data->>'start'
           or start_at::time not between time '10:00' and time '21:00'
           or extract(minute from start_at) not in (0,30) then raise exception 'invalid plan'; end if;
-        q:=jsonb_build_object('phase','proposed','participant',false,'researcher',false,'proposal',v+1,
+        q:=jsonb_build_object('phase','confirmed','participant',true,'researcher',true,'proposal',v+1,
           'start',p_data->>'start','hours',hours,'end',to_char(start_at+make_interval(hours=>hours),'YYYY-MM-DD"T"HH24:MI'));
-      elsif p_action='agree' and phase='proposed' and not (q->>who)::boolean then
-        q:=q||jsonb_build_object(who,true);
-        if q @> '{"participant":true,"researcher":true}' then q:=q||'{"phase":"confirmed"}'::jsonb; end if;
       elsif who='researcher' and p_action='day' and phase='confirmed' then
         q:=q||'{"phase":"day"}'::jsonb;
       elsif who='researcher' and p_action='notify' and phase='day' then

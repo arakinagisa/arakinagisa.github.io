@@ -11,7 +11,7 @@ import {
   request,
   type Action,
 } from "./quickDateApi";
-import { ROOMS, pidOf, hm } from "./experiment";
+import { ROOMS, pidOf } from "./experiment";
 import "./index.css";
 import "./survey.css";
 
@@ -113,6 +113,8 @@ function App() {
     return <main className="app-shell">{error || "接続を待っています…"}</main>;
   const controls = s.side === "researcher" && (
     <ResearcherControls
+      key={epoch}
+      messages={s.messages}
       busy={busy}
       phase={phase}
       seen={s.plan?.seen}
@@ -137,18 +139,9 @@ function App() {
       />
     );
   const state = adapt(s);
-  const conflict =
-    "予定が更新されたか、接続に失敗しました。最新の予定をご確認ください。";
   const actions: Actions = {
     send: (body, id) => run("chat", { body, id }),
-    propose: async (p) =>
-      (await run("propose", {
-        start: p.date + "T" + hm(p.start).padStart(5, "0"),
-        hours: p.duration / 60,
-      }))
-        ? null
-        : conflict,
-    agree: async (id) => ((await run("agree", {}, id)) ? null : conflict),
+    invite: (body, id) => run("invite", { body, id }),
     track: (event) => {
       if (event === "notification_shown") shown.current = s.epoch;
     },

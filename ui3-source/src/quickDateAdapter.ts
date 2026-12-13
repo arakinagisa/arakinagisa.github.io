@@ -23,7 +23,7 @@ export function adapt(s: Snapshot): ServerState {
   const proposals: Proposal[] = [];
   let current: Proposal | undefined;
   for (const { action, side, at, plan } of s.history) {
-    if (action === "propose") {
+    if (action === "propose" || action === "confirm") {
       if (current) current.supersededAt = at;
       const [date, time] = plan.start.split("T");
       const [h, m] = time.split(":").map(Number);
@@ -48,7 +48,7 @@ export function adapt(s: Snapshot): ServerState {
   const when = (action: string) =>
     s.history.find((e) => e.action === action)?.at ?? null;
   const confirmed = s.history.find(
-    (e) => e.action === "agree" && e.plan.phase === "confirmed",
+    (e) => (e.action === "agree" || e.action === "confirm") && e.plan.phase === "confirmed",
   );
   return {
     epoch: s.epoch,
