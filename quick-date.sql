@@ -97,15 +97,16 @@ begin
         q:=q||'{"phase":"notified"}'::jsonb;
       elsif who='participant' and p_action='seen' and phase='notified' and not q ? 'seen' then
         q:=q||'{"seen":true}'::jsonb;
-      elsif who='researcher' and p_action='finish' and phase='notified' and q ? 'seen' then
+      elsif who='participant' and p_action='finish' and phase='notified' and q ? 'seen' then
         q:=q||'{"phase":"completed"}'::jsonb;
-        update exp_ui3v2_sessions set status='completed',end_reason='completed',ended_by=who,
-          experiment_ended_at=stamp,feature_ended_at=stamp where id=s.id;
       else raise exception 'invalid transition';
       end if;
       q:=q||jsonb_build_object('version',v+1);
       if not exp_ui3v2_log(s,who,'quick:'||p_action,q,'quick:'||(v+1),stamp) then raise exception 'duplicate'; end if;
-      if p_action='interrupt' then
+      if p_action='finish' then
+        update exp_ui3v2_sessions set status='completed',end_reason='completed',ended_by=who,
+          experiment_ended_at=stamp,feature_ended_at=stamp where id=s.id;
+      elsif p_action='interrupt' then
         update exp_ui3v2_sessions set status='ended_early',end_reason='manual',ended_by=who,
           feature_ended_at=stamp,experiment_ended_at=stamp where id=s.id;
       end if;
@@ -127,10 +128,14 @@ begin
     if new.status='ended_early' and new.ended_by='participant' and exists(
       select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:interrupt' and side='participant'
     ) then return new; end if;
+    if new.status='completed' then
+      if new.ended_by='participant' and exists(
+        select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:finish'
+          and side='participant' and detail->>'seen'='true'
+      ) then return new; end if;
+      raise exception 'participant finish required';
+    end if;
     perform exp_ui3v2_require_researcher();
-    if new.status='completed' and not exists(
-      select 1 from exp_ui3v2_events where session_id=old.id and event_type='quick:seen'
-    ) then raise exception 'notification pending'; end if;
   end if;
   return new;
 end $$;

@@ -1286,3 +1286,10 @@
 .cafe-preview small { display: block; color: #55665d; }
 .cafe .qd-primary { width: 100%; border-radius: 10px; }
 .cafe .qd-suggest-title, .cafe-preview { text-wrap: balance; }
+
+.chat-header .qd-participant-finish, .qd-end .qd-participant-finish {
+  position: absolute; top: 10px; right: 14px; width: auto; margin: 0;
+  border: 0; border-radius: 20px; padding: 9px 18px; background: #356650;
+  color: white; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.qd-participant-finish:disabled { opacity: .55; cursor: wait; }

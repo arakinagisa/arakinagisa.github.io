@@ -52,18 +52,8 @@ export function ResearcherControls({
             >
               デート当日に進む
             </button>}
-            <button
-              className="rp-primary"
-              disabled={busy || phase !== "notified" || !seen}
-              onClick={() => {
-                if (confirm("体験を終了し、質問票に進みますか？"))
-                  run("finish");
-              }}
-            >
-              体験を終了する
-            </button>
-            {phase === "notified" && !seen && (
-              <p>参加者側の通知表示を待っています。</p>
+            {phase === "notified" && (
+              <p>{seen ? "参加者の「終了」操作を待っています。" : "参加者側の通知表示を待っています。"}</p>
             )}
             <button
               className="rp-danger"

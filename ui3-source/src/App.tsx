@@ -197,6 +197,10 @@ function App() {
               </button>
             )
           }
+          finishButton={s.side === "participant" && phase === "notified" && (
+            <button className="qd-participant-finish" disabled={busy || !s.plan.seen}
+              onClick={() => void run("finish")}>終了</button>
+          )}
           onEndByParticipant={
             s.side === "participant"
               ? () => {

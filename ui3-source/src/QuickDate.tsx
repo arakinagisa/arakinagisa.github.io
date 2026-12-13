@@ -172,10 +172,11 @@ function DayDivider({ p }: { p: Proposal }) {
 const NOTICE_TITLE = "時間になりました！";
 const NOTICE_BODY = "この後の予定は、お二人で決めましょう。";
 
-function EndScene({time, onReturn}: {time: string; onReturn: () => void}) {
+function EndScene({time, onReturn, finishButton}: {time: string; finishButton?: ReactNode; onReturn: () => void}) {
   return (
     <section className="phone" aria-labelledby="end-title">
       <div className="qd-scene qd-end">
+        {finishButton}
         <div className="qd-scene-inner">
           <div className="qd-scene-eyebrow"><Icon name="bell" size={22} /></div>
           <div className="qd-end-time">{time}</div>
@@ -210,9 +211,9 @@ type Item =
   | { k: "day"; at: number }
   | { k: "notice"; at: number };
 
-export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipant, exitNote }: {
+export function ChatScreen({ state, me, nowMs, actions, notes, finishButton, onEndByParticipant, exitNote }: {
   state: ServerState; me: Side; nowMs: () => number; actions: Actions;
-  notes?: ReactNode; onEndByParticipant?: () => void; exitNote?: ReactNode;
+  notes?: ReactNode; finishButton?: ReactNode; onEndByParticipant?: () => void; exitNote?: ReactNode;
 }) {
   const myRole: Role = me === "participant" ? state.participantGender : state.participantGender === "male" ? "female" : "male";
   const partnerRole: Role = myRole === "male" ? "female" : "male";
@@ -308,7 +309,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
 
   const finished = state.status === "completed";
   if (endVisible && confirmedP && active) {
-    return <EndScene time={hm(confirmedP.start + confirmedP.duration)} onReturn={() => {
+    return <EndScene finishButton={finishButton} time={hm(confirmedP.start + confirmedP.duration)} onReturn={() => {
       setEndVisible(false);
       requestAnimationFrame(() => {
         noticeRef.current?.scrollIntoView({block: "center"});
@@ -332,7 +333,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
             </>
           )}
         </button>
-        {onEndByParticipant && ready && active && <button className="end-link" onClick={onEndByParticipant}>体験を中断</button>}
+        {ready && active && (finishButton || (onEndByParticipant && <button className="end-link" onClick={onEndByParticipant}>体験を中断</button>))}
       </header>
 
       <div className="message-list" ref={listRef}>
