@@ -2,7 +2,7 @@ const harutoImg="/ui3/assets/haruto-zzjqTduZ.webp";
 const nanamiImg="/ui3/assets/nanami-BkYSOIl3.webp";
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import {
-  clock, dateLabel, dayParts, durLabel, hm, invitation, findInvitation,
+  clock, dateLabel, durLabel, hm, invitation, findInvitation,
   type Msg, type Proposal, type Role, type ServerState, type Side,
 } from "./experiment";
 
@@ -168,31 +168,6 @@ function DayDivider({ p }: { p: Proposal }) {
   return <div className="system-message qd-day-label"><span>{dateLabel(p.date)}</span></div>;
 }
 
-function DayScene({ p, partnerRole, onDone }: { p: Proposal; partnerRole: Role; onDone: () => void }) {
-  const [out, setOut] = useState(false);
-  useEffect(() => {
-    const a = window.setTimeout(() => setOut(true), 2600);
-    const b = window.setTimeout(onDone, 3100);
-    return () => { window.clearTimeout(a); window.clearTimeout(b); };
-  }, []);
-  const d = dayParts(p.date);
-  return (
-    <div className={`qd-scene ${out ? "out" : ""}`} onClick={() => { setOut(true); window.setTimeout(onDone, 400); }}>
-      <div className="qd-scene-inner">
-        <div className="qd-scene-eyebrow"><Icon name="sun" size={15} />デート当日</div>
-        <div className="qd-scene-date"><span>{d.month}</span>月<span>{d.day}</span>日<small>（{d.wd}）</small></div>
-        <div className="qd-scene-who">
-          <Avatar role={partnerRole} size="small" />
-          <div>
-            <div className="qd-scene-name">{PEOPLE[partnerRole].name}さんとのQuick初デート</div>
-            <div className="qd-scene-time">{hm(p.start)}〜{hm(p.start + p.duration)}</div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 /* ───────── STEP7: 終了時刻の通知 ───────── */
 const NOTICE_TITLE = "時間になりました！";
 const NOTICE_BODY = "この後の予定は、お二人で決めましょう。";
@@ -249,7 +224,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   const [showProfile, setShowProfile] = useState(false);
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<(Msg & { pending: true })[]>([]);
-  const [scene, setScene] = useState(false);
   const [endVisible, setEndVisible] = useState(false);
   const listRef = useRef<HTMLDivElement>(null);
   const noticeRef = useRef<HTMLDivElement>(null);
@@ -266,7 +240,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
     setRevealed(false);
     setShowProfile(false);
     setPending([]);
-    setScene(false);
     setEndVisible(false);
   }, [state.epoch]);
 
@@ -279,23 +252,12 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
 
   const confirmedP = state.proposals.find((p) => p.id === state.confirmedId) ?? null;
 
-  // 当日・終了時刻への切り替えは、このページを開いている間に起きたとき（または直後に開いたとき）だけ演出する
-  const prevDay = useRef<number | null | undefined>(undefined);
-  useEffect(() => {
-    const d = state.dayAt;
-    const fresh = prevDay.current === undefined ? !!d && nowMs() - d < 3100 : !!d && prevDay.current !== d;
-    prevDay.current = d ?? null;
-    if (fresh && confirmedP && !state.endAt) {
-      setScene(true);
-      once("day_shown", () => actions.track("day_shown"));
-    } else if (d && confirmedP) once("day_shown", () => actions.track("day_shown", { replay: "no_animation" }));
-  }, [state.dayAt, !!confirmedP]);
   const prevEnd = useRef<number | null | undefined>(undefined);
   useEffect(() => {
     const d = state.endAt;
     const fresh = prevEnd.current === undefined ? !!d && nowMs() - d < 60000 : !!d && prevEnd.current !== d;
     prevEnd.current = d ?? null;
-    if (fresh) {setScene(false); setShowProfile(false); setEndVisible(true);}
+    if (fresh) {setShowProfile(false); setEndVisible(true);}
   }, [state.endAt]);
   useEffect(() => {
     if (endVisible) once("notification_shown", () => actions.track("notification_shown", { display: "fullscreen" }));
@@ -314,10 +276,10 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   if (ready) {
     FIXED_CHAT.forEach((_, i) => items.push({ k: "fixed", i, at: -3 + i }));
     if (active && revealed && !state.proposals.length && !findInvitation(state.messages)) items.push({ k: "suggest", at: 0 });
+    if (state.dayAt && confirmedP) items.push({ k: "day", at: state.dayAt });
     const ids = new Set(state.messages.map((m) => m.id));
     for (const m of [...state.messages, ...pending.filter((m) => !ids.has(m.id))]) items.push({ k: "msg", m, at: m.at });
     if (state.confirmedAt && confirmedP) items.push({ k: "confirm", at: state.confirmedAt });
-    if (state.dayAt && confirmedP) items.push({ k: "day", at: state.dayAt });
     if (state.endAt && confirmedP) items.push({ k: "notice", at: state.endAt });
     items.sort((a, b) => a.at - b.at);
   }
@@ -446,7 +408,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
         </button>
       </form>
 
-      {scene && confirmedP && <DayScene p={confirmedP} partnerRole={partnerRole} onDone={() => setScene(false)} />}
 
       {showProfile && (
         <div className="modal-layer profile-layer" onClick={() => { setShowProfile(false); actions.track("profile_closed"); }}>

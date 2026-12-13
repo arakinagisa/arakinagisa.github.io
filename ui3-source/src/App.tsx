@@ -11,7 +11,7 @@ import {
   request,
   type Action,
 } from "./quickDateApi";
-import { ROOMS, pidOf, scheduleDialogue, meetingDialogue, NOTIFY_DELAY } from "./experiment";
+import { ROOMS, pidOf, scheduleDialogue, meetingDialogue, NOTIFY_DELAY, DEMO_START, DAY_DELAY } from "./experiment";
 import "./index.css";
 import "./survey.css";
 
@@ -116,17 +116,20 @@ function App() {
   const meeting = s && dayAt ? meetingDialogue(dayAt, s.participantGender) : [];
   const timeline = phase === "suggested" ? dialogue : phase === "day" ? meeting : [];
   const next = timeline.find(m => m.at > now)?.at;
-  const last = meeting[meeting.length - 1];
-  const deadline = last ? last.at + NOTIFY_DELAY : undefined;
-  // One researcher RPC synchronizes both screens. A refresh keeps the original deadline.
+  const last = timeline[timeline.length - 1];
+  const deadline = last ? last.at + (phase === "day" ? NOTIFY_DELAY : DAY_DELAY) : undefined;
+  // Both transitions follow the shared server timeline, including after a reload.
   useEffect(() => {
-    if (s?.side !== "researcher" || phase !== "day" || !deadline) return;
+    if (s?.side !== "researcher" || !deadline) return;
     let cancelled = false;
-    async function notify() {
-      if (cancelled || ref.current?.epoch !== epoch || ref.current?.plan?.phase !== "day") return;
-      if (!(await run("notify")) && !cancelled) timer = window.setTimeout(notify, 2000);
+    async function advance() {
+      const current = ref.current;
+      if (cancelled || !current || current.epoch !== epoch || current.plan?.phase !== phase) return;
+      const ok = phase === "day" ? await run("notify")
+        : await run("day", { start: DEMO_START, count: current.messages.length });
+      if (!ok && !cancelled) timer = window.setTimeout(advance, 2000);
     }
-    let timer = window.setTimeout(notify, Math.max(0, deadline - Date.now() - offset.current));
+    let timer = window.setTimeout(advance, Math.max(0, deadline - Date.now() - offset.current));
     return () => { cancelled = true; window.clearTimeout(timer); };
   }, [deadline, epoch, phase, s?.side]);
   useEffect(() => {
@@ -139,7 +142,7 @@ function App() {
   const controls = s.side === "researcher" && (
     <ResearcherControls
       key={epoch}
-      playing={!!next}
+      playing={phase === "suggested" && dialogue.length > 0}
       messages={s.messages}
       busy={busy}
       phase={phase}

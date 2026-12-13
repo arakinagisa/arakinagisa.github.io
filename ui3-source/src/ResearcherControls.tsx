@@ -41,17 +41,17 @@ export function ResearcherControls({
               </p>
             )}
             {phase === "suggested" && (
-              <p>{playing ? "日程調整の会話を再生中です。" : invite?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。"}</p>
+              <p>{playing ? "日程調整の会話後、自動で当日に進みます。" : invite?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。"}</p>
             )}
-            <button
+            {!playing && (phase === "confirmed" || (phase === "suggested" && invite?.replied)) && <button
               className="rp-primary"
-              disabled={busy || playing || !(phase === "confirmed" || (phase === "suggested" && invite?.replied))}
+              disabled={busy}
               onClick={async () => {
                 if (await run("day", {start: DEMO_START, count: messages.length})) toggle(false);
               }}
             >
               デート当日に進む
-            </button>
+            </button>}
             <button
               className="rp-primary"
               disabled={busy || phase !== "notified" || !seen}
