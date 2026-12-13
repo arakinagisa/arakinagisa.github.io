@@ -11,7 +11,7 @@ import {
   request,
   type Action,
 } from "./quickDateApi";
-import { ROOMS, pidOf, scheduleDialogue } from "./experiment";
+import { ROOMS, pidOf, scheduleDialogue, meetingDialogue, NOTIFY_DELAY } from "./experiment";
 import "./index.css";
 import "./survey.css";
 
@@ -112,7 +112,23 @@ function App() {
   const dialogue = scheduleDialogue(s?.messages ?? []);
   const [, refresh] = useState(0);
   const now = Date.now() + offset.current;
-  const next = phase === "suggested" ? dialogue.find(m => m.at > now)?.at : undefined;
+  const dayAt = s?.history?.find(e => e.action === "day")?.at;
+  const meeting = s && dayAt ? meetingDialogue(dayAt, s.participantGender) : [];
+  const timeline = phase === "suggested" ? dialogue : phase === "day" ? meeting : [];
+  const next = timeline.find(m => m.at > now)?.at;
+  const last = meeting[meeting.length - 1];
+  const deadline = last ? last.at + NOTIFY_DELAY : undefined;
+  // One researcher RPC synchronizes both screens. A refresh keeps the original deadline.
+  useEffect(() => {
+    if (s?.side !== "researcher" || phase !== "day" || !deadline) return;
+    let cancelled = false;
+    async function notify() {
+      if (cancelled || ref.current?.epoch !== epoch || ref.current?.plan?.phase !== "day") return;
+      if (!(await run("notify")) && !cancelled) timer = window.setTimeout(notify, 2000);
+    }
+    let timer = window.setTimeout(notify, Math.max(0, deadline - Date.now() - offset.current));
+    return () => { cancelled = true; window.clearTimeout(timer); };
+  }, [deadline, epoch, phase, s?.side]);
   useEffect(() => {
     if (!next) return;
     const timer = window.setTimeout(() => refresh(n => n + 1), Math.max(0, next - Date.now() - offset.current) + 10);
@@ -149,6 +165,7 @@ function App() {
       />
     );
   const state = adapt(s);
+  state.messages.push(...meeting.filter(m => m.at <= now && (!state.endAt || m.at < state.endAt)));
   state.messages.push(...dialogue.filter(m => m.at <= now && (!state.dayAt || m.at < state.dayAt)));
   const actions: Actions = {
     send: (body, id) => run("chat", { body, id }),

@@ -164,21 +164,8 @@ function ConfirmedCard({ p, myRole, partnerRole }: { p: Proposal; myRole: Role; 
 }
 
 /* ───────── STEP6: デート当日（チャット内の区切り） ───────── */
-function DayDivider({ p, partnerRole }: { p: Proposal; partnerRole: Role }) {
-  return (
-    <div className="qd-day">
-      <div className="system-message qd-day-label"><span>{dateLabel(p.date)}</span></div>
-      <div className="qd-day-card">
-        <span className="qd-day-icon"><Icon name="sun" size={18} /></span>
-        <div>
-          <div className="qd-day-title">今日は{PEOPLE[partnerRole].name}さんとのデートの日です</div>
-          <div className="qd-day-meta">
-            {hm(p.start)}〜{hm(p.start + p.duration)}（{durLabel(p.duration)}）<span>·</span><Icon name="bell" size={12} />{hm(p.start + p.duration)}に通知
-          </div>
-        </div>
-      </div>
-    </div>
-  );
+function DayDivider({ p }: { p: Proposal }) {
+  return <div className="system-message qd-day-label"><span>{dateLabel(p.date)}</span></div>;
 }
 
 function DayScene({ p, partnerRole, onDone }: { p: Proposal; partnerRole: Role; onDone: () => void }) {
@@ -296,7 +283,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   const prevDay = useRef<number | null | undefined>(undefined);
   useEffect(() => {
     const d = state.dayAt;
-    const fresh = prevDay.current === undefined ? !!d && nowMs() - d < 15000 : !!d && prevDay.current !== d;
+    const fresh = prevDay.current === undefined ? !!d && nowMs() - d < 3100 : !!d && prevDay.current !== d;
     prevDay.current = d ?? null;
     if (fresh && confirmedP && !state.endAt) {
       setScene(true);
@@ -427,7 +414,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
             case "confirm":
               return confirmedP && <ConfirmedCard key="confirm" p={confirmedP} myRole={myRole} partnerRole={partnerRole} />;
             case "day":
-              return confirmedP && <DayDivider key="day" p={confirmedP} partnerRole={partnerRole} />;
+              return confirmedP && <DayDivider key="day" p={confirmedP} />;
             case "notice":
               return confirmedP && (
                 <NoticeItem key="notice" time={hm(confirmedP.start + confirmedP.duration)}

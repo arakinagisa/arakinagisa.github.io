@@ -46,19 +46,11 @@ export function ResearcherControls({
             <button
               className="rp-primary"
               disabled={busy || playing || !(phase === "confirmed" || (phase === "suggested" && invite?.replied))}
-              onClick={() => run("day", {start: DEMO_START, count: messages.length})}
-            >
-              デート当日に進む
-            </button>
-            <button
-              className="rp-primary"
-              disabled={busy || phase !== "day"}
-              onClick={() => {
-                toggle(false);
-                run("notify");
+              onClick={async () => {
+                if (await run("day", {start: DEMO_START, count: messages.length})) toggle(false);
               }}
             >
-              終了時刻まで進める
+              デート当日に進む
             </button>
             <button
               className="rp-primary"

@@ -118,3 +118,17 @@ export function scheduleDialogue(messages: (Pick<Msg, "body" | "side"> & {sentAt
     at: reply.sentAt + 1600 * (i + 1),
   }));
 }
+
+export const NOTIFY_DELAY = 10_000;
+export function meetingDialogue(dayAt: number, participantGender: Role): Msg[] {
+  const male: Side = participantGender === "male" ? "participant" : "researcher";
+  const female: Side = male === "participant" ? "researcher" : "participant";
+  return ([
+    {side: male, body: "到着しました！今日はどんな服装ですか？"},
+    {side: female, body: "白いコートを着ています。お店の入口にいます！"},
+    {side: male, body: "見つけました！"},
+  ] satisfies Pick<Msg, "side" | "body">[]).map<Msg>(({body, side}, i) => ({
+    id: "meeting-" + i, body, side,
+    at: dayAt + 4000 + i * 2000,
+  }));
+}

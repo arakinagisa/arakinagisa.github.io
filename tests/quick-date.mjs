@@ -71,3 +71,13 @@ for (const hours of [1,2]) {
   assert.ok(lines[1].body.includes(hours===1?'14:00':'15:00'));
   assert.equal(lines[0].at,1800);
 }
+
+import {meetingDialogue,NOTIFY_DELAY} from '../ui3-source/src/experiment.ts';
+for (const role of ['female','male']) {
+  const lines = meetingDialogue(1000,role);
+  assert.deepEqual(lines.map(m=>m.at),[5000,7000,9000]);
+  assert.equal(lines[0].side,role==='male'?'participant':'researcher');
+  assert.notEqual(lines[0].side,lines[1].side);
+  assert.equal(lines[2].body,'見つけました！');
+  assert.equal(lines[2].at+NOTIFY_DELAY,19000);
+}
