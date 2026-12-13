@@ -8,7 +8,6 @@ export const sync = researcher && params.has("sync");
 export type Action =
   | "read"
   | "invite"
-  | "confirm"
   | "chat"
   | "day"
   | "notify"

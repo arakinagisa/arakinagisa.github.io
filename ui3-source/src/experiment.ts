@@ -91,3 +91,6 @@ export function findInvitation(messages: Pick<Msg, "body" | "side">[]) {
     replied: messages.slice(index + 1).some(m => m.side !== first.side),
   };
 }
+
+// 実験用の架空の日時（日本時間）。滞在時間は送信した誘い文から取得。
+export const DEMO_START = "2026-12-20T13:00";

@@ -49,3 +49,13 @@ for(const hours of [1,2]){
   assert.equal(confirmed.confirmedAt,125);
   assert.equal(confirmed.proposals[0].duration,60*hours);
 }
+
+const direct=adapt({...raw,history:[
+  {action:'day',at:150,plan:{...plan,phase:'day',hours:2}},
+  {action:'notify',at:160}
+]});
+assert.equal(direct.confirmedAt,null);
+assert.equal(direct.confirmedId,1);
+assert.equal(direct.proposals[0].duration,120);
+assert.equal(direct.dayAt,150);
+assert.equal(direct.endAt,160);

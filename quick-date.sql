@@ -73,22 +73,23 @@ begin
       if p_action='interrupt' and who='participant' then
         q:=q||'{"phase":"interrupted"}'::jsonb;
       elsif p_version is distinct from v then raise exception 'stale version';
-      elsif who='researcher' and p_action='confirm' and phase='suggested' then
+      elsif who='researcher' and p_action='day' and phase='suggested' then
         -- Only the researcher evaluates agreement. Check freshness and a reply, not sentiment.
         if (p_data->>'count')::bigint is distinct from
           (select count(*) from exp_ui3v2_messages where session_id=s.id)
-          or not exists (
-            select 1 from (select sender_side,sent_at from exp_ui3v2_messages
-              where session_id=s.id and body=any(invites) order by sent_at,id limit 1) i
-            join exp_ui3v2_messages r on r.session_id=s.id and r.sender_side<>i.sender_side and r.sent_at>i.sent_at
-          ) then raise exception 'check chat'; end if;
+          then raise exception 'check chat'; end if;
+        select array_position(invites,i.body) into hours
+          from (select body,sender_side,sent_at from exp_ui3v2_messages
+            where session_id=s.id and body=any(invites) order by sent_at,id limit 1) i
+          where exists (select 1 from exp_ui3v2_messages r
+            where r.session_id=s.id and r.sender_side<>i.sender_side and r.sent_at>i.sent_at);
+        if hours is null then raise exception 'check chat'; end if;
         start_at:=(p_data->>'start')::timestamp;
-        hours:=(p_data->>'hours')::int;
         if start_at is null or not isfinite(start_at) or hours is null or hours not in (1,2)
           or to_char(start_at,'YYYY-MM-DD"T"HH24:MI')<>p_data->>'start'
           or start_at::time not between time '10:00' and time '21:00'
           or extract(minute from start_at) not in (0,30) then raise exception 'invalid plan'; end if;
-        q:=jsonb_build_object('phase','confirmed','participant',true,'researcher',true,'proposal',v+1,
+        q:=jsonb_build_object('phase','day','participant',true,'researcher',true,'proposal',v+1,
           'start',p_data->>'start','hours',hours,'end',to_char(start_at+make_interval(hours=>hours),'YYYY-MM-DD"T"HH24:MI'));
       elsif who='researcher' and p_action='day' and phase='confirmed' then
         q:=q||'{"phase":"day"}'::jsonb;

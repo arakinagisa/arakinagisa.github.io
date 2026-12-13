@@ -1,11 +1,8 @@
 import { useState } from "react";
 import type { Action } from "./quickDateApi";
 import {
-  dateLabel,
   findInvitation,
-  hm,
-  START_TIMES,
-  upcomingDates,
+  DEMO_START,
   type Msg,
 } from "./experiment";
 export function ResearcherControls({
@@ -23,28 +20,6 @@ export function ResearcherControls({
 }) {
   const [open, toggle] = useState(false);
   const invite = findInvitation(messages);
-  const [date, setDate] = useState("");
-  const [start, setStart] = useState("");
-  const [duration, setDuration] = useState(0);
-  const hours = duration || invite?.hours || 1;
-  const end = hm(Number(start) + hours * 60);
-  async function schedule() {
-    if (!invite?.replied || !date || !start || busy) return;
-    if (
-      !confirm(
-        `チャットで双方の合意を確認しましたか？\nカフェ・${dateLabel(date)} ${hm(+start)}〜${end}（${hours}時間）で確定します。`,
-      )
-    )
-      return;
-    if (
-      await run("confirm", {
-        start: date + "T" + hm(+start),
-        hours,
-        count: messages.length,
-      })
-    )
-      toggle(false);
-  }
   return (
     <>
       <button
@@ -63,64 +38,13 @@ export function ResearcherControls({
                 旧版の未確定の予定があります。実験を切り替える際に初期化してください。
               </p>
             )}
-            {phase === "suggested" &&
-              (!invite?.replied ? (
-                <p>カフェへのお誘いと相手の返信を待っています。</p>
-              ) : (
-                <>
-                  <p>チャットで双方が合意した予定を入力してください。</p>
-                  <label>
-                    日付
-                    <select
-                      value={date}
-                      onChange={(e) => setDate(e.target.value)}
-                    >
-                      <option value="">選択してください</option>
-                      {upcomingDates().map((d) => (
-                        <option key={d} value={d}>
-                          {dateLabel(d)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    開始時刻
-                    <select
-                      value={start}
-                      onChange={(e) => setStart(e.target.value)}
-                    >
-                      <option value="">選択してください</option>
-                      {START_TIMES.map((t) => (
-                        <option key={t} value={t}>
-                          {hm(t)}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    滞在時間
-                    <select
-                      value={hours}
-                      onChange={(e) => setDuration(+e.target.value)}
-                    >
-                      <option value="1">1時間</option>
-                      <option value="2">2時間</option>
-                    </select>
-                  </label>
-                  {start && <p>カフェ・終了予定 {end}</p>}
-                  <button
-                    className="rp-primary"
-                    disabled={busy || !date || !start}
-                    onClick={schedule}
-                  >
-                    予定を確定する
-                  </button>
-                </>
-              ))}
+            {phase === "suggested" && (
+              <p>{invite?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。"}</p>
+            )}
             <button
               className="rp-primary"
-              disabled={busy || phase !== "confirmed"}
-              onClick={() => run("day")}
+              disabled={busy || !(phase === "confirmed" || (phase === "suggested" && invite?.replied))}
+              onClick={() => run("day", {start: DEMO_START, count: messages.length})}
             >
               デート当日に進む
             </button>
