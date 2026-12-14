@@ -97,3 +97,6 @@ body:has(.v5) {
 .v5 #progress {
   margin: 16px 0;
 }
+
+/* Participant finish control when the legacy route uses the original CSS. */
+.chat-header .qd-participant-finish,.qd-end .qd-participant-finish{color:#fff;width:auto;font:inherit;cursor:pointer;background:#356650;border:0;border-radius:20px;margin:0;padding:9px 18px;font-size:14px;font-weight:700;position:absolute;top:10px;right:14px}.qd-participant-finish:disabled{opacity:.55;cursor:wait}

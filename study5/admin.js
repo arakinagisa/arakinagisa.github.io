@@ -43,6 +43,12 @@ export async function admin(root, client) {
     alert = $("[role=alert]");
   if (status.session) pid.value = status.session.pid;
   const variant = (g) => (g === "female" ? "女性用" : "男性用");
+  function defaultGender() {
+    const saved = status.saved.find(x => x.pid === pid.value && x.ui === 2);
+    gender.value = saved ? (saved.variant === "男性用" ? "male" : "female")
+      : Number(pid.value.slice(1)) <= 5 ? "male" : "female";
+  }
+  defaultGender();
   let synced = {};
   function show() {
     const active = status.session,
@@ -109,7 +115,7 @@ export async function admin(root, client) {
     show();
   }
   pid.onchange = () => {
-    gender.value = "";
+    defaultGender();
     show();
   };
   bind($("#start"), async () => {

@@ -1,4 +1,5 @@
 // Extract only the existing chat renderers, without their legacy survey, client or storage.
+import { execFileSync } from "node:child_process";
 import { readFileSync as read, writeFileSync as write } from "node:fs";
 for (const [ui, path, marker, client, jsx, view] of [
   [1, "ui1/assets/index-czONr_G-.js", "var co=e=>e.slice(-3)", "Ya", "R", "Eo"],
@@ -22,7 +23,10 @@ for (const [ui, path, marker, client, jsx, view] of [
         /async function Be.*?let Ue=/s,
         "function Be(){} function He(){} let Ue=",
       )
-      .replace("{p_text:e}", "{}");
+      .replace("{p_text:e}", "{}")
+      .replace('re(`back`);return', '_.interrupt();return')
+      .replace('className:`live-end`,onClick:rt,children:`終了`','className:`live-end`,onClick:_.interrupt,children:`中断`')
+      .replace('disabled:!ft,onClick:()=>e&&C(e.epoch),children:`終了`','disabled:false,onClick:_.interrupt,children:`中断`');
   if (ui === 2) {
     code = code.replace(
       /async function ne.*?let ae=/s,
@@ -32,6 +36,10 @@ for (const [ui, path, marker, client, jsx, view] of [
       code.slice(0, code.indexOf("ho=``")) +
       'ho="session";' +
       code.slice(code.indexOf("function go()"));
+    code = code.replace('onClick:be,disabled:f,children:`終了する`',
+      'onClick:be,disabled:f||!e.timeline.some(m=>m.inv),children:`終了する`');
+    code = code.replace('children:`終了すると、メッセージの送信や気持ちの変更はできなくなります。`',
+      'children:[`誘いの制限と解除を体験したら終了してください。`,(0,L.jsx)(`button`,{type:`button`,className:`notice-secondary`,onClick:_.interrupt,children:`体験を中断`})]');
     code = code.replace(
       "e?.active&&(0,L.jsx)(`button`,{type:`button`,className:`end-button",
       'mo==="participant"&&e?.active&&(0,L.jsx)(`button`,{type:`button`,className:`end-button',
@@ -52,10 +60,18 @@ ${code}
 _.mount(_.jsx(${view},{}));\n`,
   );
 }
-write(
-  "study5/chat3.js",
-  read("ui3/quick.js", "utf8").replaceAll(
+// The public legacy route may still use researcher-finish. Pin the participant-finish renderer.
+const source3 = execFileSync("git", ["show","752748fbf9b5e5f05660fbacdadc326dee4226a3:ui3/quick.js"],{encoding:"utf8"});
+const chat3 = source3
+    .replace('if (a?.side !== "researcher" || !F)', 'if (a?.side !== "researcher" || b !== "day" || !F)')
+    .replace(/b === "day" \? await S\("notify"\) : await S\("day", \{[^}]*\}\)/, 'await S("notify")')
+    .replace('playing: b === "suggested" && D.length > 0', 'playing: b === "suggested" && D.length > 0 && k < D[D.length - 1].at')
+    .replace('日程調整の会話後、自動で当日に進みます。','会話後に滞在時間の合意を確認してください。')
+    .replace('await o("day", {', 'confirm("双方がカフェでの滞在時間（" + f.hours + "時間）に合意したことを確認しましたか？") && await o("day", { agreed: true,')
+    .replaceAll(
     "/ui3/assets/index-CGcTZU8Z.js?v=bridge4",
     "./runtime.js",
-  ),
-);
+  );
+if (!chat3.includes("agreed: true") || chat3.includes('S("day",') || !chat3.includes('await S("notify")'))
+  throw Error("Check UI3 researcher confirmation before building");
+write("study5/chat3.js",chat3);

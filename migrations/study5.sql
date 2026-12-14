@@ -87,7 +87,10 @@ begin
  elsif op='status' then null;
  elsif s.stage<>'chat' then raise exception 'closed';
  elsif op='interrupt' and actor='participant' then s.stage:='stopped';
- elsif op='finish' and (s.ui=1 or actor='participant') and (s.ui<3 or (phase='notified' and plan ? 'seen')) then
+ elsif op='finish' and actor='participant' and (
+   (s.ui=1 and stamp >= (st->>'start')::bigint+300000)
+   or (s.ui=2 and msgs @> '[{"inv":true}]')
+   or (s.ui=3 and phase='notified' and plan ? 'seen')) then
   s.stage:='survey';
  elsif op='read' then
   if not st ? 'opened' and (s.ui<>1 or actor='participant') then st:=st||jsonb_build_object('opened',stamp); end if;
@@ -114,7 +117,7 @@ begin
    if unlocked then st:=st||jsonb_build_object('relock_seq',coalesce((st->>'relock_seq')::int,0)+1);
    else st:=st||jsonb_build_object('unlock_seq',coalesce((st->>'unlock_seq')::int,0)+1); end if;
   end if;
- elsif s.ui=3 and op='day' and actor='researcher' and phase='suggested' and st ? 'reply' and (data->>'count')::int=jsonb_array_length(msgs) then
+ elsif s.ui=3 and op='day' and actor='researcher' and phase='suggested' and st ? 'reply' and data @> '{"agreed":true}' and (data->>'count')::int=jsonb_array_length(msgs) then
   hours:=(st->>'hours')::int; start_at:=(data->>'start')::timestamp;
   if start_at is null or not isfinite(start_at) then raise exception 'invalid'; end if;
   plan:=jsonb_build_object('phase','day','version',1,'proposal',1,'start',data->>'start','hours',hours,
@@ -136,6 +139,8 @@ begin
   st:=st||jsonb_build_object('intro',public.exp_ui2_v2_script()->'history');
  end if;
  return jsonb_build_object('pid',s.pid,'ui',s.ui,'gender',s.gender,'role',g,'side',actor,'stage',s.stage,'channel',s.channel,
+  'wire',case when s.ui=1 and s.stage='chat' and op='status'
+    then encode(sha256(s.secret || uuid_send(s.channel)), 'hex') end,
   'now',stamp,'result',result,'state',case when op='status' then '{}'::jsonb else st end);
 end $$;
 revoke all on function public.study5_admin(text,text,text),public.study5_run(text,text,uuid,jsonb) from public,anon,authenticated;

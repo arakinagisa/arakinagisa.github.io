@@ -1,5 +1,6 @@
 export * from "/ui3/assets/index-CGcTZU8Z.js?v=bridge4";
-import { api, client, session, reload } from "./client.js";
+import { protect } from "./wire.js";
+import { api, client, session, reload, staff } from "./client.js";
 export function Survey() {
   return null;
 }
@@ -80,9 +81,18 @@ function adapt(r) {
     history,
   };
 }
+export async function interrupt() {
+  if (staff) return alert("中断は参加者側、または管理画面から行ってください。");
+  if (!confirm("体験を中断しますか？ 今回の質問票には進みません。送信済みの回答は残ります。")) return;
+  try { await api("interrupt"); reload(); }
+  catch { alert("中断を確認できません。研究者にお知らせください。"); }
+}
 export const db = {
   auth: client.auth,
-  channel: (_, config) => client.channel("study5:" + session.channel, config),
+  channel: (_, config) => {
+    const channel = client.channel("study5:" + session.channel, config);
+    return session.ui === 1 ? protect(channel, session.wire) : channel;
+  },
   removeChannel: (c) => client.removeChannel(c),
   async rpc(name, p) {
     if (name === "exp_log_event" || name === "exp_ui2_v2_events")

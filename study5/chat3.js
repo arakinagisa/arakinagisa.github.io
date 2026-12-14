@@ -717,12 +717,12 @@ function B({ playing: e, messages: t, phase: r, seen: i, busy: a, run: o }) {
 					children: "UI③ 実験進行"
 				}),
 				r === "proposed" && /* @__PURE__ */ c("p", { children: "旧版の未確定の予定があります。実験を切り替える際に初期化してください。" }),
-				r === "suggested" && /* @__PURE__ */ c("p", { children: e ? "日程調整の会話後、自動で当日に進みます。" : f?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。" }),
+				r === "suggested" && /* @__PURE__ */ c("p", { children: e ? "会話後に滞在時間の合意を確認してください。" : f?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。" }),
 				!e && (r === "confirmed" || r === "suggested" && f?.replied) && /* @__PURE__ */ c("button", {
 					className: "rp-primary",
 					disabled: a,
 					onClick: async () => {
-						await o("day", {
+						confirm("双方がカフェでの滞在時間（" + f.hours + "時間）に合意したことを確認しましたか？") && await o("day", { agreed: true,
 							start: "2026-12-20T13:00",
 							count: t.length
 						}) && d(!1);
@@ -853,14 +853,11 @@ function J() {
 	]);
 	let D = C(a?.messages ?? []), [, O] = n(0), k = Date.now() + v.current, A = a?.history?.find((e) => e.action === "day")?.at, j = a && A ? E(A, a.participantGender) : [], M = b === "suggested" ? D : b === "day" ? j : [], N = M.find((e) => e.at > k)?.at, P = M[M.length - 1], F = P ? P.at + (b === "day" ? T : w) : void 0;
 	if (e(() => {
-		if (a?.side !== "researcher" || !F) return;
+		if (a?.side !== "researcher" || b !== "day" || !F) return;
 		let e = !1;
 		async function t() {
 			let r = h.current;
-			e || !r || r.epoch !== x || r.plan?.phase !== b || !(b === "day" ? await S("notify") : await S("day", {
-				start: "2026-12-20T13:00",
-				count: r.messages.length
-			})) && !e && (n = window.setTimeout(t, 2e3));
+			e || !r || r.epoch !== x || r.plan?.phase !== b || !(await S("notify")) && !e && (n = window.setTimeout(t, 2e3));
 		}
 		let n = window.setTimeout(t, Math.max(0, F - Date.now() - v.current));
 		return () => {
@@ -880,7 +877,7 @@ function J() {
 		children: u || "接続を待っています…"
 	});
 	let I = a.side === "researcher" && /* @__PURE__ */ c(B, {
-		playing: b === "suggested" && D.length > 0,
+		playing: b === "suggested" && D.length > 0 && k < D[D.length - 1].at,
 		messages: a.messages,
 		busy: p,
 		phase: b,
