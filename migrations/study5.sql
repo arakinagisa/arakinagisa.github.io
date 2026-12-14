@@ -1,5 +1,6 @@
 -- Run on a separate staging project first. Requires existing exp_is_researcher().
 begin;
+select 'public.exp_ui2_is_invite(text)'::regprocedure, 'public.exp_ui2_v2_script()'::regprocedure;
 create table public.study5_answers(
  pid text check(pid ~ '^P(0[1-9]|10)$'), ui smallint check(ui between 1 and 3),
  version text not null default 'v5' check(version='v5'),
@@ -59,7 +60,7 @@ create function public.study5_run(k text, op text, room_key uuid default null, d
 returns jsonb language plpgsql security definer set search_path=public,pg_temp as $$
 declare
  s study5_live; actor text; g text; st jsonb; msgs jsonb; plan jsonb; phase text;
- stamp bigint; body text; mid text; result text:='ok'; scores smallint[]; hours int; start_at timestamp;
+ inv boolean:=false; unlocked boolean; stamp bigint; body text; mid text; result text:='ok'; scores smallint[]; hours int; start_at timestamp;
  invites constant text[]:=array['今度、カフェで1時間だけでもお話ししませんか？','今度、カフェで2時間だけでもお話ししませんか？'];
 begin
  select * into s from study5_live for update;
@@ -89,25 +90,30 @@ begin
  elsif op='finish' and (s.ui=1 or actor='participant') and (s.ui<3 or (phase='notified' and plan ? 'seen')) then
   s.stage:='survey';
  elsif op='read' then
-  if st='{}' then st:=jsonb_build_object('opened',stamp); end if;
+  if not st ? 'opened' and (s.ui<>1 or actor='participant') then st:=st||jsonb_build_object('opened',stamp); end if;
  elsif op='send' or (s.ui=3 and op='invite') then
   body:=btrim(data->>'body'); mid:=data->>'id';
   if body is null or length(body) not between 1 and 2000 or mid is null or length(mid) not between 1 and 120 then raise exception 'invalid'; end if;
   if op='invite' and (phase<>'suggested' or not body=any(invites) or st ? 'inviter') then raise exception 'invalid invitation'; end if;
-  if s.ui=2 and not (st @> '{"male":true,"female":true}') and
-    body ~* '(会(いません|いたい|おう|えま|える|わな|ってみ)|逢[いえおわ]|デート|行(きません|こう|かない|きましょう)|いきませんか|いこう|ご一緒|食べに|遊[ぼび]|お茶し|誘って|あいませんか|あおう|一緒に.{0,20}[?？])' then result:='blocked';
+  if s.ui=2 then inv:=public.exp_ui2_is_invite(body); end if;
+  if inv and not (st @> '{"male":true,"female":true}') then result:='blocked';
   elsif not exists(select from jsonb_array_elements(msgs) v where v->>'id'=mid) then
    if s.ui=3 and body=any(invites) and not st ? 'inviter' then
     st:=st||jsonb_build_object('inviter',actor,'hours',array_position(invites,body));
    elsif s.ui=3 and st->>'inviter'<>actor then st:=st||'{"reply":true}'; end if;
-   msgs:=msgs||jsonb_build_array(jsonb_build_object('id',mid,'side',actor,'role',g,'body',body,'at',stamp,'sentAt',stamp));
+   msgs:=msgs||jsonb_build_array(jsonb_build_object('id',mid,'side',actor,'role',g,'body',body,'at',stamp,'sentAt',stamp,'inv',inv));
    st:=st||jsonb_build_object('messages',msgs);
   end if;
  elsif s.ui=1 and op='consent' then st:=st||jsonb_build_object(actor,true);
  elsif s.ui=1 and op='typing' and st @> '{"participant":true,"researcher":true}' then
   if not st ? 'start' then st:=st||jsonb_build_object('start',stamp); end if;
  elsif s.ui=2 and op='intent' and jsonb_typeof(data->'on')='boolean' then
+  unlocked:=st @> '{"male":true,"female":true}';
   st:=st||jsonb_build_object(g,data->'on','rev',coalesce((st->>'rev')::int,0)+1);
+  if unlocked <> (st @> '{"male":true,"female":true}') then
+   if unlocked then st:=st||jsonb_build_object('relock_seq',coalesce((st->>'relock_seq')::int,0)+1);
+   else st:=st||jsonb_build_object('unlock_seq',coalesce((st->>'unlock_seq')::int,0)+1); end if;
+  end if;
  elsif s.ui=3 and op='day' and actor='researcher' and phase='suggested' and st ? 'reply' and (data->>'count')::int=jsonb_array_length(msgs) then
   hours:=(st->>'hours')::int; start_at:=(data->>'start')::timestamp;
   if start_at is null or not isfinite(start_at) then raise exception 'invalid'; end if;
@@ -125,6 +131,9 @@ begin
  if s.stage<>'chat' then st:='{}'; end if;
  if s.state is distinct from st or op in ('submit','interrupt','finish','reset') or s.stage='survey' then
   update study5_live set state=st,ui=s.ui,stage=s.stage,channel=s.channel where singleton and (state,ui,stage,channel) is distinct from (st,s.ui,s.stage,s.channel);
+ end if;
+ if s.ui=2 and s.stage='chat' and op<>'status' then
+  st:=st||jsonb_build_object('intro',public.exp_ui2_v2_script()->'history');
  end if;
  return jsonb_build_object('pid',s.pid,'ui',s.ui,'gender',s.gender,'role',g,'side',actor,'stage',s.stage,'channel',s.channel,
   'now',stamp,'result',result,'state',case when op='status' then '{}'::jsonb else st end);

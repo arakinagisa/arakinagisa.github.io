@@ -48,9 +48,14 @@ function adapt(r) {
       unlocked: !!(s.male && s.female),
       my_on: !!s[role],
       my_role: role,
-      unlock_seq: s.rev || 0,
-      relock_seq: s.rev || 0,
-      timeline: messages.map((m) => ({ ...m, k: m.id, t: "chat" })),
+      unlock_seq: s.unlock_seq || 0,
+      relock_seq: s.relock_seq || 0,
+      timeline: [
+        ...(s.intro || []).map(({ sp, body }, i) => ({
+          k: "h" + i, role: sp, t: sp === "day" ? "day" : "chat", body,
+        })),
+        ...messages.map((m) => ({ ...m, k: m.id, t: "chat" })),
+      ],
     };
   const plan = s.plan || { phase: "suggested", version: 0 };
   const history = [{ action: "suggested", at: s.opened, side, plan }];
