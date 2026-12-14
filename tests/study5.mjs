@@ -1,0 +1,121 @@
+// Node 24, @electric-sql/pglite. Isolated memory DB, no external requests.
+import { PGlite } from "@electric-sql/pglite";
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import vm from "node:vm";
+import { csv, cells, tabs, headers, forms } from "../study5/data.js";
+const db = new PGlite();
+await db.exec(`create schema auth;create role anon;create role authenticated;
+create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('test.id',true),'')::uuid $$;
+create function exp_is_researcher() returns boolean language sql as $$select auth.uid()='a1111111-1111-1111-1111-111111111111'$$;`);
+await db.exec(fs.readFileSync("migrations/study5.sql", "utf8"));
+async function call(sql, args, admin) {
+  await db.query("select set_config('test.id',$1,false)", [
+    admin ? "a1111111-1111-1111-1111-111111111111" : "",
+  ]);
+  await db.exec("set role " + (admin ? "authenticated" : "anon"));
+  try {
+    return (await db.query(sql, args)).rows[0].v;
+  } finally {
+    await db.exec("reset role");
+  }
+}
+const admin = (op, id = null, g = null) =>
+  call("select study5_admin($1,$2,$3) v", [op, id, g], true);
+const key = await admin("start", "P01", "female");
+let channel = null;
+const run = (op, data = {}, k = key) =>
+  call("select study5_run($1,$2,$3,$4) v", [k, op, channel, data], k === null);
+channel = (await run("status")).channel;
+await assert.rejects(run("status", {}, "P02"));
+await assert.rejects(call("select study5_admin($1) v", ["export"], false));
+await assert.rejects(call("select * from study5_answers", [], false));
+await assert.rejects(run("submit", { ratings: Array(7).fill(1) }));
+await run("send", { body: "temporary", id: "one" });
+await run("finish");
+assert.equal(
+  (await db.query("select state::text v from study5_live")).rows[0].v,
+  "{}",
+);
+for (const rating of [0, 6, -1, 2.3, "1", true])
+  await assert.rejects(run("submit", { ratings: Array(7).fill(rating) }));
+const one = {
+  ratings: [null, 1, 2, 3, 4, 5, null],
+  comment: '=1+1,"test"\n次の行',
+};
+await assert.rejects(run("submit", one, null));
+const two = await run("submit", one);
+await assert.rejects(run("submit", one));
+channel = two.channel;
+await run("finish");
+const three = await run("submit", { ratings: Array(6).fill(null) });
+channel = three.channel;
+await run("send", { id: "test", body: "一時データ" });
+await run("reset", {}, null);
+await assert.rejects(run("read"));
+await admin("close", "P01");
+const rows = await admin("export");
+assert.equal(rows.length, 2);
+assert.deepEqual(rows[0].ratings, one.ratings);
+assert.equal(rows[1].variant, "女性用");
+assert.deepEqual(rows[1].ratings, Array(6).fill(null));
+await assert.rejects(admin("start", "P01", "male"));
+await admin("start", "P10", "male");
+await assert.rejects(run("status"));
+assert.deepEqual(await admin("export", "P10"), []);
+rows.push({
+  pid: "P01",
+  ui: 3,
+  submitted_at: "2026-01-01T15:00:00Z",
+  ratings: Array(8).fill(1),
+  overall: "+test",
+});
+assert.equal(cells(rows[2])[1], "2026-01-02 00:00:00");
+assert.equal(csv(1, rows).charCodeAt(0), 65279);
+assert.ok(csv(1, rows).includes('"\'=1+1,""test""\n次の行"'));
+assert.deepEqual(
+  rows.map((r) => cells(r).length),
+  [10, 10, 12],
+);
+assert.deepEqual(
+  Object.values(forms)
+    .map((q) => q.length)
+    .sort(),
+  [10, 7, 7, 8],
+);
+const sheets = headers.map((h) => [h]);
+let fail = true;
+const index = (range) => tabs.indexOf(range.split("'")[1]);
+const Values = {
+  get: (id, range) => ({ values: structuredClone(sheets[index(range)]) }),
+  update: (row, id, range, opts) => {
+    assert.equal(opts.valueInputOption, "RAW");
+    const i = index(range);
+    assert.ok(i >= 0);
+    if (fail && i === 1) throw Error();
+    sheets[i].push(...row.values);
+  },
+};
+const reconcile = vm.runInNewContext(
+  fs.readFileSync("google/Study5.gs", "utf8") + "\nreconcile",
+  { Sheets: { Spreadsheets: { Values } } },
+);
+const sync = () =>
+  reconcile("mock", {
+    headers,
+    tabs,
+    rows: rows.map((r) => ({ ui: r.ui, values: cells(r) })),
+  });
+assert.throws(sync);
+fail = false;
+assert.deepEqual(Object.values(sync()), ["ok", "ok", "ok"]);
+sync();
+assert.deepEqual(
+  sheets.map((x) => x.length),
+  [2, 2, 2],
+);
+sheets[0][1][2] = 5;
+assert.equal(sync()["P01:1"], "conflict");
+assert.equal(sheets[0][1][2], 5);
+await db.close();
+console.log("study5 isolated checks passed");

@@ -1,0 +1,99 @@
+body:has(.v5) {
+  margin: 0;
+  background: #f2f6f3;
+  color: #22382d;
+  font:
+    15px/1.65 system-ui,
+    sans-serif;
+}
+.v5 {
+  max-width: 640px;
+  margin: 24px auto;
+  padding: 24px;
+  background: white;
+  border-radius: 20px;
+  overflow-wrap: anywhere;
+}
+.v5 h1 {
+  font-size: 1.35rem;
+}
+.v5 h2 {
+  font-size: 1rem;
+  margin-top: 24px;
+}
+.v5 fieldset {
+  margin: 32px 0 0;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+.v5 legend {
+  font-weight: 650;
+  margin-bottom: 10px;
+}
+.v5 label {
+  display: block;
+  padding: 8px 0;
+}
+.v5 input {
+  accent-color: #376851;
+  margin-right: 10px;
+}
+.v5 button,
+.v5 select,
+.v5 textarea,
+.v5 a {
+  font: inherit;
+  border: 1px solid #bad0c4;
+  background: white;
+  border-radius: 10px;
+  color: #23523c;
+  padding: 10px 14px;
+  margin: 4px 4px 4px 0;
+}
+.v5 button,
+.v5 a {
+  cursor: pointer;
+}
+.v5 button:first-of-type,
+.v5 a {
+  background: #34654f;
+  color: white;
+  text-decoration: none;
+  display: inline-block;
+}
+.v5 button:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+.v5 textarea {
+  width: 100%;
+  min-height: 96px;
+  box-sizing: border-box;
+}
+.v5 [role="alert"] {
+  color: #962f27;
+}
+.v5 .right {
+  float: right;
+}
+.v5 small {
+  color: #456753;
+}
+.v5 section {
+  margin-top: 16px;
+  border-top: 1px solid #e1e9e4;
+  padding-top: 16px;
+}
+@media (max-width: 600px) {
+  .v5 {
+    margin: 0;
+    padding: 18px;
+  }
+}
+.v5 [hidden] {
+  display: none !important;
+}
+.v5 #progress {
+  margin: 16px 0;
+}
