@@ -65,6 +65,9 @@ export function ResearcherControls({
             {phase === "notified" && !seen && (
               <p>参加者側の通知表示を待っています。</p>
             )}
+            {phase === "notified" && seen && (
+              <p>通知の表示から約7秒後に質問票へ進みます。切り替わらない場合は「体験を終了する」を押してください。</p>
+            )}
             <button
               className="rp-danger"
               disabled={busy}

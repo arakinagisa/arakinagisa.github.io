@@ -109,6 +109,17 @@ function App() {
     }, 500);
     return () => clearInterval(id);
   }, [epoch, phase, s?.plan?.seen]);
+  // The participant reports "seen" only after rendering the notification
+  // in the foreground. Allow time to read it before opening the survey.
+  useEffect(() => {
+    if (!researcher || phase !== "notified" || !s?.plan?.seen) return;
+    const timer = window.setTimeout(() => {
+      const current = ref.current;
+      if (current?.epoch === epoch && current?.plan?.phase === "notified" &&
+          current.plan.seen && !writes.current) void run("finish");
+    }, 7000);
+    return () => clearTimeout(timer);
+  }, [epoch, phase, s?.plan?.seen]);
   const dialogue = scheduleDialogue(s?.messages ?? []);
   const [, refresh] = useState(0);
   const now = Date.now() + offset.current;

@@ -746,6 +746,7 @@ function H({ playing: e, messages: t, phase: r, seen: i, busy: a, run: o }) {
 					children: "体験を終了する"
 				}),
 				r === "notified" && !i && /* @__PURE__ */ c("p", { children: "参加者側の通知表示を待っています。" }),
+				r === "notified" && i && /* @__PURE__ */ c("p", { children: "通知の表示から約7秒後に質問票へ進みます。切り替わらない場合は「体験を終了する」を押してください。" }),
 				/* @__PURE__ */ c("button", {
 					className: "rp-danger",
 					disabled: a,
@@ -862,6 +863,17 @@ function X() {
 			!document.hidden && _.current === x && !y.current && S("seen");
 		}, 500);
 		return () => clearInterval(e);
+	}, [
+		x,
+		b,
+		a?.plan?.seen
+	]), e(() => {
+		if (!K || b !== "notified" || !a?.plan?.seen) return;
+		let e = window.setTimeout(() => {
+			let e = h.current;
+			e?.epoch === x && e?.plan?.phase === "notified" && e.plan.seen && !y.current && S("finish");
+		}, 7e3);
+		return () => clearTimeout(e);
 	}, [
 		x,
 		b,

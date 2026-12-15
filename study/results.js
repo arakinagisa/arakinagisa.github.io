@@ -1,6 +1,7 @@
 import {participants, uis, loadResponses, summary, responseSheets} from './responses.js?v=1';
 import {surveyVersion} from './forms.js?v=41';
 import {workbook} from './workbook.js?v=all1';
+import {managementPanel} from './data-management.js?v=1';
 
 function download(rooms) {
   const url = URL.createObjectURL(workbook(responseSheets(rooms)));
@@ -13,6 +14,7 @@ function download(rooms) {
 
 export function exportPanel(React,db) {
   const h = React.createElement;
+  const Management = managementPanel(React,db);
   return function Results({participant}) {
     const [cells,setCells] = React.useState([]);
     const [busy,setBusy] = React.useState('load');
@@ -76,7 +78,8 @@ export function exportPanel(React,db) {
       older>0 && h('p',{className:'scope'},'設問が異なる旧版の回答 '+older+' 件は対象外です。'),
       h('button',{type:'button',className:'primary',disabled:!!busy || failed || !submitted,
         onClick:()=>refresh(true)},busy==='save'?'最新の回答を確認中…':'全員分の回答をExcelで出力'),
-      message && h('p',{role:'status',className:failed?'error':''},message)
+      message && h('p',{role:'status',className:failed?'error':''},message),
+      !participant && h(Management,{busy,setBusy,refresh})
     );
   };
 }

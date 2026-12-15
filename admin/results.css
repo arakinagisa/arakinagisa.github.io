@@ -19,4 +19,14 @@
 .results .legend { margin-top:-4px; }
 .results .primary { padding:11px; }
 .results .primary:disabled { cursor:default; }
-.results + .actions:has(.delete-all) { margin-top:10px; padding-top:20px; border-top:1px solid #dce6df; }
+.management { margin-top:10px; padding-top:20px; border-top:1px solid #dce6df; display:grid; gap:12px; }
+.management h2 { margin:0; font-size:17px; }
+.management p { color:#496357; font-size:13px; }
+.management-option { display:grid; gap:6px; }
+.management-option > button { font-weight:600; }
+.management-option .delete-chat { color:#285c45; }
+.management-option form { border-radius:8px; background:#fff6f3; padding:12px; }
+.management-option strong { color:#92261e; }
+.management-option .confirm-delete:not(:disabled) { color:white; background:#a02723; border-color:#a02723; }
+.management button:disabled { cursor:default; }
+.management [role=status] { color:#243c30; font-weight:600; }
