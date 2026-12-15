@@ -1,4 +1,4 @@
-import {questions,unpackRow} from './forms.js?v=4';
+import {formFor,unpackRow,surveyVersion} from './forms.js?v=41';
 
 const encoder = new TextEncoder();
 const spreadsheet = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
@@ -69,12 +69,14 @@ export function exportPanel(React,db,chat,chatColumns,ratingColumns) {
           const columns=ui===1?chatColumns.slice(1):ui===2?[...chatColumns,'phase','invitation_unlocked','is_invitation','input_source']:chatColumns;
           sheets.push({name:prefix+' チャットログ',columns,rows:logs});
           const answers=(await rpc('exp_suite_questionnaire_export',{p_room:room})).map(row=>unpackRow(row,ui));
-          sheets.push({name:prefix+' 質問票',columns:['version',...ratingColumns.filter(k=>!/^Q\d+$/.test(k)||Number(k.slice(1))<=questions(ui).length+1||answers.some(row=>k in row))],rows:answers});
+          // UI2 has the same number of items for both roles.
+          const {ratings,comments}=formFor(ui,'female');
+          sheets.push({name:prefix+' 質問票',columns:['version',...ratingColumns.filter(k=>!/^Q\d+$/.test(k)||Number(k.slice(1))<=ratings.length+comments.length||answers.some(row=>k in row))],rows:answers});
         }
         const {data:events,error:exportError}=await db.rpc('quick_date_export',{p_room:'ui3-'+participant.toLowerCase()});
         // An installation without Quick yet can still export historical rows.
         if(exportError && exportError.code!=='PGRST202') throw exportError;
-        if(exportError && sheets.at(-1).rows.some(row=>['v3','v4'].includes(row.version))) throw exportError;
+        if(exportError && sheets.at(-1).rows.some(row=>['v3','v4',surveyVersion].includes(row.version))) throw exportError;
         if(events)
         sheets.push({name:'UI③ Quick初デート',columns:['participant_id','epoch','version','action','side','occurred_at','phase','start','hours','end','participant','researcher','seen'],rows:events.map(e=>({...e,participant:Number(e.participant),researcher:Number(e.researcher),seen:Number(!!e.seen)}))});
         const url=URL.createObjectURL(workbook(sheets)),a=document.createElement('a');

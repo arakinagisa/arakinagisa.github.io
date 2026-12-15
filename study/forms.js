@@ -1,32 +1,63 @@
 export const scale = ['全くそう思わない','あまりそう思わない','どちらともいえない','ややそう思う','非常にそう思う'];
-const intention = '実際のマッチングアプリにこの機能があれば、利用したいと思いますか？';
-const reassurance = '通常のマッチングアプリと比べて、この機能があることで、初デート前の安心感が高まると感じましたか？';
-export function questions(ui, role) {
-  if (ui === 1) return [
-    '通常のチャットと比べて、相手ならではの特徴や印象を把握しやすいと感じましたか？',
-    '通常のチャットと比べて、相手への関心が高まると感じましたか？',
+
+// Tags are for analysis only. Only the prompts are shown to participants.
+const reassurance = ['安心感（共通）', '通常のマッチングアプリと比べて、この機能があることで、初デート前の安心感が高まると感じましたか？'];
+const intention = ['利用意向（共通）', '実際のマッチングアプリにこの機能があれば、利用したいと思いますか？'];
+const meeting = ['出会い促進（共通）', 'この機能があることで、実際に相手と会う可能性が高まると思いますか？'];
+const comment = ['自由記述', 'この機能の良かった点、気になった点、回答の理由などがあれば、自由にご記入ください。（任意）'];
+const overall = ['全体コメント', '3つの機能を通して感じたことや、その他ご意見があれば、自由にご記入ください。（任意）'];
+
+const ui1 = [
+  ['相手への理解', '通常のチャットと比べて、相手ならではの特徴や印象を把握しやすいと感じましたか？'],
+  ['相手への関心', '通常のチャットと比べて、相手への関心が高まると感じましたか？'],
+  reassurance,
+  ['入力共有への抵抗感', '自分のメッセージの入力過程を相手に見られることに抵抗を感じましたか？'],
+  intention,
+  ['入力過程の可視化による安心感', '相手のメッセージの入力過程が見えることで、相手に対する安心感が高まると感じましたか？'],
+  meeting
+];
+const ui2 = {
+  female: [
+    ['誘われる不安の軽減', '自分が会いたいと思う前にデートに誘われる心配が減ると感じましたか？'],
+    ['自分のペースの維持', '自分のペースで相手を知ることができると感じましたか？'],
     reassurance,
-    '自分のメッセージの入力過程を相手に見られることに抵抗を感じましたか？', intention];
-  if (ui === 2) return [...(role === 'female' ? [
-    '自分が会いたいと思う前にデートに誘われる心配が減ると感じましたか？',
-    '自分のペースで相手を知ることができると感じましたか？',
-    reassurance,
-    '「会ってみてもいいかも」をONにすることで、実際に会わなければならないというプレッシャーを感じますか？'
-  ] : [
-    '相手をデートに誘うタイミングを判断しやすくなると感じましたか？',
-    '双方の会う意思が一致してから誘えることで、デートに誘いやすくなると感じましたか？',
-    '自分が誘いたいタイミングで誘えないことに不便さを感じましたか？',
-    reassurance
-  ]), intention,
-    'この機能があることで、実際に相手と会う可能性が高まると思いますか？'];
-  return [
-    '滞在時間が事前に明確になることで、初デートの見通しが立ちやすくなると感じましたか？',
-    '滞在時間について双方が事前に合意することで、安心して初デートに向かえると感じましたか？',
-    '合意した終了時刻に双方へ同時に通知が届くことを事前に知っていると、安心感が高まると感じましたか？',
-    reassurance,
-    '1〜2時間の短時間デートを提案されることに抵抗を感じましたか？',
-    '終了時刻に通知が届くことに抵抗を感じましたか？', intention];
+    ['会うことへのプレッシャー', '「会ってみてもいいかも」をONにすることで、実際に会わなければならないというプレッシャーを感じますか？'],
+    intention, meeting
+  ],
+  male: [
+    ['誘うタイミングの判断', '相手をデートに誘うタイミングを判断しやすくなると感じましたか？'],
+    ['デートへの誘いやすさ', '双方の会う意思が一致してから誘えることで、デートに誘いやすくなると感じましたか？'],
+    ['誘いの制限への不便さ', '自分が誘いたいタイミングで誘えないことに不便さを感じましたか？'],
+    reassurance, intention, meeting
+  ]
+};
+const ui3 = [
+  ['デートの予測可能性', '滞在時間が事前に明確になることで、初デートの見通しが立ちやすくなると感じましたか？'],
+  ['事前合意による安心感', '滞在時間について双方が事前に合意することで、安心して初デートに向かえると感じましたか？'],
+  ['終了通知による安心感', '合意した終了時刻に双方へ同時に通知が届く機能があることで、初デート前の安心感が高まると思いますか？'],
+  reassurance,
+  ['短時間デートへの抵抗感', '初デートの滞在時間を1〜2時間に設定することに抵抗を感じましたか？'],
+  ['終了通知への抵抗感', '終了時刻に通知が届くことに抵抗を感じましたか？'],
+  intention, meeting
+];
+
+export function formFor(ui, role) {
+  const ratings = ui === 1 ? ui1 : ui === 3 ? ui3 : ui === 2 ? ui2[role] : null;
+  if (!Array.isArray(ratings)) throw new Error('Unknown questionnaire');
+  return { ratings, comments: ui === 3 ? [comment, overall] : [comment] };
 }
+
+// Preserve the public v4 API for clients that still have the old UI bundle cached.
+export function questions(ui, role = 'male') {
+  const prompts = formFor(ui, role).ratings.map(([, prompt]) => prompt);
+  if (ui === 1) return prompts.slice(0, 5);
+  if (ui === 2) return prompts;
+  prompts[2] = '合意した終了時刻に双方へ同時に通知が届くことを事前に知っていると、安心感が高まると感じましたか？';
+  prompts[4] = '1〜2時間の短時間デートを提案されることに抵抗を感じましたか？';
+  return prompts.slice(0, 7);
+}
+export function packComment(text) { return 'study-v4:' + text; }
+
 const frequency = ['よくあった','ときどきあった','あまりなかった','なかった'];
 export const pre = [
   ['性別を教えてください。',['男性','女性']],
@@ -39,30 +70,66 @@ export const pre = [
 ];
 
 // The existing RPC accepts exactly nine integers from 1 through 5.
-// Seven base-6 digits (blank or 1–5) fit in nine base-5 digits.
-const version = 'study-v4:';
+// 6^8 fits in 5^9. Blank is digit 0, distinct from a rating of 1.
 export function packRatings(values) {
-  let value = values.reduce((total, rating) => total * 6 + Number(rating || 0), 0);
+  if (values.length > 8) throw new RangeError('Too many ratings');
+  let value = values.reduce((total, rating) => {
+    const digit = Number(rating ?? 0);
+    if (!Number.isInteger(digit) || digit < 0 || digit > 5) throw new RangeError('Invalid rating');
+    return total * 6 + digit;
+  }, 0);
   return Array.from({length:9}, () => {
     const digit = value % 5;
     value = Math.floor(value / 5);
     return digit + 1;
   });
 }
-export function packComment(text) { return version + text; }
+
+export const surveyVersion = 'v4.1';
+const prefix = 'study-' + surveyVersion + ':';
+const counts = { 1: 7, 2: 6, 3: 8 };
+// The existing RPC has one 4000-character comment field. For UI3 use a
+// four-digit UTF-16 length for Q9, then Q9 and Q10, so line breaks, delimiters
+// and emoji round-trip unchanged. The last dot protects trailing whitespace.
+export function commentLimit(ui) {
+  const available = 4000 - prefix.length - 1;
+  return ui === 3 ? Math.floor((available - 4) / 2) : available;
+}
+export function packSubmission(ui, ratings, comments) {
+  if (ratings.length !== counts[ui] || comments.length !== (ui === 3 ? 2 : 1))
+    throw new RangeError('Incorrect answer count');
+  if (comments.some(text => typeof text !== 'string' || text.length > commentLimit(ui)))
+    throw new RangeError('Invalid comment');
+  const length = ui === 3 ? String(comments[0].length).padStart(4, '0') : '';
+  return { p_answers: packRatings(ratings), p_comment: prefix + length + comments.join('') + '.' };
+}
+
 export function unpackRow(row, ui) {
-  const comment = String(row.Q10 ?? '');
-  const prefix = [version, 'study-v3:', 'study-v2:'].find(tag => comment.startsWith(tag));
-  if (!prefix) return {...row,version:'v1'};
-  const count = prefix === 'study-v2:' ? (ui === 3 ? 6 : 5) : ui + 4;
+  const text = String(row.Q10 ?? '');
+  const tag = [prefix, 'study-v4:', 'study-v3:', 'study-v2:'].find(p => text.startsWith(p));
+  if (!tag) return {...row,version:'v1'};
+  const count = tag === prefix ? counts[ui] : tag === 'study-v2:' ? (ui === 3 ? 6 : 5) : ui + 4;
   let value = 0;
   for(let i=9;i>=1;i--) value = value * 5 + Number(row['Q'+i]) - 1;
-  const result = {...row,version:prefix.slice(6,-1)};
+  const result = {...row,version:tag.slice(6,-1)};
   for(let i=1;i<=10;i++) delete result['Q'+i];
   for(let i=count;i>=1;i--) {
     result['Q'+i] = value % 6 || null;
     value = Math.floor(value/6);
   }
-  result['Q'+(count+1)] = comment.slice(prefix.length);
+  if (tag !== prefix) {
+    result['Q'+(count+1)] = text.slice(tag.length);
+    return result;
+  }
+  if (!text.endsWith('.') || value !== 0) throw new Error('Incomplete questionnaire');
+  const body = text.slice(tag.length, -1);
+  if (ui === 3) {
+    const end = 4 + Number(body.slice(0, 4));
+    if (!/^\d{4}/.test(body) || end > body.length) throw new Error('Invalid comment length');
+    result.Q9 = body.slice(4, end);
+    result.Q10 = body.slice(end);
+  } else {
+    result['Q'+(count+1)] = body;
+  }
   return result;
 }
