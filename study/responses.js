@@ -8,10 +8,15 @@ const layouts = [
   [2, 'male', 'UI②_男性'], [3, null, 'UI③_男女共通']
 ];
 
-// Excel uses a timezone-free serial date. Convert the stored instant to Japan time.
-function japanDate(raw) {
+export const csvNames = layouts.map(([, , name]) => name + '.csv');
+
+function timestamp(raw) {
   const ms = typeof raw === 'number' ? raw : Date.parse(raw);
-  if (!Number.isFinite(ms)) throw new Error('Invalid submission time');
+  if (!Number.isFinite(new Date(ms).getTime())) throw new Error('Invalid submission time');
+  return ms;
+}
+
+function excelDate(ms) {
   return 25569 + (ms + 9 * 3600000) / 86400000;
 }
 
@@ -29,7 +34,7 @@ function readRoom(data, id, ui) {
         row.epoch == null || row.epoch === '' || !Number.isInteger(epoch) || epoch < 0 ||
         !Array.from({length:9},(_,i)=>raw['Q'+(i+1)]).every(v=>/^[1-5]$/.test(v)))
       throw new Error('Invalid questionnaire');
-    rows.push({id, ui, role, epoch, date: japanDate(row.submitted_at), answers: row});
+    rows.push({id, ui, role, epoch, date: timestamp(row.submitted_at), answers: row});
   }
   return {id, ui, rows: rows.sort((a,b)=>a.epoch-b.epoch || a.date-b.date), older: data.length-rows.length};
 }
@@ -69,7 +74,7 @@ export function summary(rooms) {
   return rooms.map(({id,ui,rows,older})=>({id,ui,count:rows?.length ?? null,older:older || 0}));
 }
 
-export function responseSheets(rooms) {
+export function responseSheets(rooms, formatDate=excelDate) {
   if (rooms.length !== participants.length * uis.length || rooms.some(r=>!r.rows))
     throw new Error('Incomplete export');
   return layouts.map(([ui,role,name])=>{
@@ -81,7 +86,7 @@ export function responseSheets(rooms) {
       .filter(row=>!role || row.role===role)
       .map(({id,role,answers,date,epoch})=>[
         id, roles[role], ...questions.map((_,i)=>answers['Q'+(i+1)]),
-        date, answers.version, epoch
+        formatDate(date), answers.version, epoch
       ]);
     return {name,columns,widths,rows,ratingCount:ratings.length};
   });

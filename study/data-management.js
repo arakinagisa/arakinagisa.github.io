@@ -67,7 +67,7 @@ export function managementPanel(React, db) {
     }
     return h('section',{className:'management','aria-label':'実験データの管理'},
       h('h2',null,'実験データの管理'),
-      h('p',null,'対象はP01〜P10の全実施回です。Googleフォームの回答と保存済みのExcelには影響しません。'),
+      h('p',null,'対象はP01〜P10の全実施回です。Googleフォームの回答とダウンロード済みのファイルには影響しません。'),
       ...Object.entries(actions).map(([key,item]) =>
         h('div',{className:'management-option',key},
           h('button',{type:'button',className:key === 'reset'?'delete-all':'delete-chat',
