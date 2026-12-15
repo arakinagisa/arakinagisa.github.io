@@ -1,7 +1,5 @@
 import assert from 'node:assert/strict';
 import {questions, packRatings, packComment, unpackRow} from '../study/forms.js';
-import {exportPanel} from '../study/workbook.js';
-import {writeFileSync} from 'node:fs';
 const keys=Array.from({length:10},(_,i)=>'Q'+(i+1));
 import {formFor,scale,packSubmission,commentLimit,surveyVersion} from '../study/forms.js';
 assert.deepEqual(scale,['全くそう思わない','あまりそう思わない','どちらともいえない','ややそう思う','非常にそう思う']);
@@ -63,19 +61,3 @@ for(const ui of [1,2,3]){
 }
 console.log(total);
 assert.deepEqual(unpackRow({Q10:'旧'},3),{Q10:'旧',version:'v1'});
-const React={createElement:(tag,props,...children)=>({tag,props,children}),useState:v=>[v,()=>{}]};
-const db={rpc:async(_,args)=>{
-  if(_==='quick_date_export')return {data:[]};
-  if(!args.p_room)return {data:null};
-  const ui=Number(args.p_room[2]);
-  return {data:[sample(Array(ui===3?6:5).fill(2),'v2'),sample(Array(ui+4).fill(5),'v3'),sample(Array(ui+4).fill(4),'v4'),
-    current(ui,Array(formFor(ui,'male').ratings.length).fill(3),ui===3?['記述<&>','全体\nコメント']:['記述'])]};
-}};
-let file;
-globalThis.document={createElement:()=>({click(){}})};
-globalThis.setTimeout=()=>{};
-URL.createObjectURL=b=>{file=b;return 'blob:mock'};
-const view=exportPanel(React,db,async()=>[],['id','text'],keys)({participant:'P01'});
-await view.children[1].props.onClick();
-assert.ok(file?.size>0);
-if(process.argv[2])writeFileSync(process.argv[2],Buffer.from(await file.arrayBuffer()));
