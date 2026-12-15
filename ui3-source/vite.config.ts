@@ -17,7 +17,7 @@ export default defineConfig({
     },
     rollupOptions: {
       external: ["react", "react/jsx-runtime", "suite-runtime"],
-      output: { paths: () => "/ui3/assets/index-CGcTZU8Z.js?v=bridge41" },
+      output: { paths: () => "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-required1" },
     },
   },
 });

@@ -10,6 +10,7 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
     const [sent, setSent] = React.useState(false);
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState('');
+    const [choices, setChoices] = React.useState({});
     const params = { p_room: room, p_key: accessKey, p_epoch: epoch };
     React.useEffect(() => {
       let active = true;
@@ -22,15 +23,17 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
     if (ui === 2 && gender !== 'male' && gender !== 'female')
       return h('main', {className: 'suite-survey', role: 'alert'}, '質問票の区分を確認できません。研究者にお知らせください。');
     const {ratings, comments} = formFor(ui, gender);
+    // An explicit "未回答" is an empty string. A missing choice is undefined.
+    const missing = ratings.flatMap((_, i) => choices[i] === undefined ? [i + 1] : []);
     async function submit(event) {
       event.preventDefault();
-      if (busy) return;
+      if (busy || missing.length) return;
       const data = new FormData(event.currentTarget);
       setBusy(true);
       setError('');
       try {
         const answers = packSubmission(ui,
-          ratings.map((_, i) => data.get('q' + (i + 1))),
+          ratings.map((_, i) => choices[i]),
           comments.map((_, i) => data.get(i === 0 ? 'comment' : 'overall'))
         );
         const {error} = await db.rpc('exp_suite_questionnaire_submit', {...params, ...answers});
@@ -71,14 +74,16 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
         ) : h('p', null, 'これで3つの体験は終了です。ご協力ありがとうございました。')
       ) : h('form', {onSubmit: submit},
         h('p', null, 'ご自身がマッチングアプリを利用する立場を想定してお答えください。'),
-        h('p', null, '判断できない場合・回答したくない場合は未回答でも構いません。'),
+        h('p', null, '選択式の設問はすべて、いずれか1つを選んでください。判断できない場合や回答したくない場合は「未回答」を選べます。'),
         ratings.map(([, prompt], i) => h('fieldset', {key: i, disabled: busy},
           h('legend', null, 'Q' + (i + 1) + '　' + prompt),
           h('div', {className: 'suite-scale'},
             [...scale, '未回答'].map((label, j) => {
               const value = j === scale.length ? '' : j + 1;
               return h('label', {key: j},
-                h('input', {type: 'radio', name: 'q' + (i + 1), value}),
+                h('input', {type: 'radio', name: 'q' + (i + 1), value, required: true,
+                  checked: choices[i] === value,
+                  onChange: () => setChoices(previous => ({...previous, [i]: value}))}),
                 ' ', value ? value + ' ' + label : label);
             })
           )
@@ -88,7 +93,17 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
           h('textarea', {name: i === 0 ? 'comment' : 'overall', rows: 4, maxLength: commentLimit(ui),
             disabled: busy, placeholder: commentLimit(ui).toLocaleString('ja-JP') + '文字以内'})
         )),
-        h('button', {type: 'submit', disabled: busy}, busy ? '送信中…' : '回答を送信する')
+        h('p', {role: 'status', style: {marginTop: 16, fontSize: 14}},
+          missing.length ? '未選択の設問　' + missing.map(n => 'Q' + n).join('、') : '選択済み　' + ratings.length + ' / ' + ratings.length + '問'),
+        h('button', {type: 'submit', disabled: busy || missing.length > 0}, busy ? '送信中…' : '回答を送信する'),
+        missing.length > 0 && h('button', {type: 'button',
+          style: {background: 'transparent', color: '#285c45', textDecoration: 'underline'},
+          onClick: event => {
+            const radio = event.currentTarget.form.elements.namedItem('q' + missing[0])[0];
+            radio.closest('fieldset').scrollIntoView({block: 'center'});
+            radio.focus({preventScroll: true});
+          }
+        }, 'Q' + missing[0] + 'に戻る')
       ),
       error && h('p', {className: 'suite-error', role: 'alert'}, error)
     );
