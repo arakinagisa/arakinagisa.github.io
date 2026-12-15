@@ -1,6 +1,6 @@
-import { useEffect as e, useRef as t, useState as n } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-required1";
-import { Survey as r, db as i, mount as a, useSuiteWatch as o } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-required1";
-import { Fragment as s, jsx as c, jsxs as l } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-required1";
+import { useEffect as e, useRef as t, useState as n } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-flow1";
+import { Survey as r, db as i, mount as a, useSuiteWatch as o } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-flow1";
+import { Fragment as s, jsx as c, jsxs as l } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-flow1";
 //#region src/experiment.ts
 var u = Array.from({ length: 10 }, (e, t) => `ui3-p${String(t + 1).padStart(2, "0")}`), d = (e) => e.replace("ui3-", "").toUpperCase(), f = Array.from({ length: 23 }, (e, t) => 600 + t * 30);
 f.filter((e) => e < 840), f.filter((e) => e >= 840 && e < 1080), f.filter((e) => e >= 1080);
@@ -362,46 +362,33 @@ function I({ p: e }) {
 	});
 }
 var L = "時間になりました！", R = "この後の予定は、お二人で決めましょう。";
-function z({ time: e, onReturn: t }) {
-	return /* @__PURE__ */ c("section", {
-		className: "phone",
-		"aria-labelledby": "end-title",
-		children: /* @__PURE__ */ c("div", {
-			className: "qd-scene qd-end",
-			children: /* @__PURE__ */ l("div", {
-				className: "qd-scene-inner",
-				children: [
-					/* @__PURE__ */ c("div", {
-						className: "qd-scene-eyebrow",
-						children: /* @__PURE__ */ c(j, {
-							name: "bell",
-							size: 22
-						})
-					}),
-					/* @__PURE__ */ c("div", {
-						className: "qd-end-time",
-						children: e
-					}),
-					/* @__PURE__ */ c("h2", {
-						id: "end-title",
-						children: L
-					}),
-					/* @__PURE__ */ c("p", { children: R }),
-					/* @__PURE__ */ c("button", {
-						autoFocus: !0,
-						className: "qd-primary",
-						onClick: t,
-						children: "チャットに戻る"
+function z() {
+	return /* @__PURE__ */ c("div", {
+		className: "qd-scene qd-end",
+		role: "status",
+		children: /* @__PURE__ */ l("div", {
+			className: "qd-scene-inner",
+			children: [
+				/* @__PURE__ */ c("div", {
+					className: "qd-scene-eyebrow",
+					children: /* @__PURE__ */ c(j, {
+						name: "bell",
+						size: 22
 					})
-				]
-			})
+				}),
+				/* @__PURE__ */ c("h2", {
+					id: "end-title",
+					children: L
+				}),
+				/* @__PURE__ */ c("p", { children: R })
+			]
 		})
 	});
 }
-function B({ time: e, refEl: t }) {
+function ee({ refEl: e }) {
 	return /* @__PURE__ */ l("div", {
 		className: "qd-notice",
-		ref: t,
+		ref: e,
 		children: [/* @__PURE__ */ c("span", {
 			className: "qd-notice-app",
 			children: /* @__PURE__ */ c(j, {
@@ -409,29 +396,22 @@ function B({ time: e, refEl: t }) {
 				size: 16,
 				stroke: 2
 			})
-		}), /* @__PURE__ */ l("div", { children: [
-			/* @__PURE__ */ c("div", {
-				className: "qd-notice-meta",
-				children: e
-			}),
-			/* @__PURE__ */ c("div", {
-				className: "qd-notice-title",
-				children: L
-			}),
-			/* @__PURE__ */ c("div", {
-				className: "qd-notice-body",
-				children: R
-			})
-		] })]
+		}), /* @__PURE__ */ l("div", { children: [/* @__PURE__ */ c("div", {
+			className: "qd-notice-title",
+			children: L
+		}), /* @__PURE__ */ c("div", {
+			className: "qd-notice-body",
+			children: R
+		})] })]
 	});
 }
-function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant: d, exitNote: f }) {
-	let p = i === "participant" ? r.participantGender : r.participantGender === "male" ? "female" : "male", m = p === "male" ? "female" : "male", g = k[m], _ = r.status === "not_started" || r.status === "in_progress", v = r.ready, [b, x] = n(!1), [w, T] = n(!1), [E, D] = n(""), [O, L] = n([]), [R, V] = n(!1), H = t(null), U = t(null), W = t(/* @__PURE__ */ new Set()), G = (e, t) => {
+function B({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant: d, exitNote: f }) {
+	let p = i === "participant" ? r.participantGender : r.participantGender === "male" ? "female" : "male", m = p === "male" ? "female" : "male", g = k[m], _ = r.status === "not_started" || r.status === "in_progress", v = r.ready, [b, x] = n(!1), [w, T] = n(!1), [E, D] = n(""), [O, L] = n([]), [R, B] = n(!1), [V, H] = n(!document.hidden), U = t(null), W = t(/* @__PURE__ */ new Set()), G = (e, t) => {
 		let n = `${r.epoch}:${e}`;
 		W.current.has(n) || (W.current.add(n), t());
 	};
 	e(() => {
-		x(!1), T(!1), L([]), V(!1);
+		x(!1), T(!1), L([]), B(!1);
 	}, [r.epoch]);
 	let K = t(null), q = v && _ && !r.dayAt && !r.confirmedAt ? C(r.messages, i, p) : null;
 	e(() => {
@@ -448,54 +428,61 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 	let J = r.proposals.find((e) => e.id === r.confirmedId) ?? null, Y = t(void 0);
 	e(() => {
 		let e = r.endAt, t = Y.current === void 0 ? !!e && a() - e < 6e4 : !!e && Y.current !== e;
-		Y.current = e ?? null, t && (T(!1), V(!0));
+		Y.current = e ?? null, t && (T(!1), B(!0));
 	}, [r.endAt]), e(() => {
-		R && G("notification_shown", () => o.track("notification_shown", { display: "fullscreen" }));
+		if (!R) return;
+		G("notification_shown", () => o.track("notification_shown", { display: "fullscreen" }));
+		let e, t = () => {
+			clearTimeout(e), H(!document.hidden), document.hidden || (e = window.setTimeout(() => B(!1), 3e3));
+		};
+		return t(), document.addEventListener("visibilitychange", t), () => {
+			clearTimeout(e), document.removeEventListener("visibilitychange", t);
+		};
 	}, [R]);
-	let X = (e) => {
+	let te = (e) => {
 		let t = J;
 		return t && r.endAt && e >= r.endAt ? h(t.start + t.duration + Math.floor((e - r.endAt) / 6e4)) : t && r.dayAt && e >= r.dayAt ? h(Math.min(t.start + Math.floor((e - r.dayAt) / 6e4), t.start + t.duration - 1)) : y(e);
-	}, ee = r.startedAt ?? a(), Z = [];
+	}, ne = r.startedAt ?? a(), X = [];
 	if (v) {
-		A.forEach((e, t) => Z.push({
+		A.forEach((e, t) => X.push({
 			k: "fixed",
 			i: t,
 			at: -3 + t
-		})), _ && b && !r.proposals.length && !S(r.messages) && Z.push({
+		})), _ && b && !r.proposals.length && !S(r.messages) && X.push({
 			k: "suggest",
 			at: 0
-		}), r.dayAt && J && Z.push({
+		}), r.dayAt && J && X.push({
 			k: "day",
 			at: r.dayAt
 		});
 		let e = new Set(r.messages.map((e) => e.id));
-		for (let t of [...r.messages, ...O.filter((t) => !e.has(t.id))]) Z.push({
+		for (let t of [...r.messages, ...O.filter((t) => !e.has(t.id))]) X.push({
 			k: "msg",
 			m: t,
 			at: t.at
 		});
-		r.confirmedAt && J && Z.push({
+		r.confirmedAt && J && X.push({
 			k: "confirm",
 			at: r.confirmedAt
-		}), r.endAt && J && Z.push({
+		}), r.endAt && J && X.push({
 			k: "notice",
 			at: r.endAt
-		}), Z.sort((e, t) => e.at - t.at);
+		}), X.sort((e, t) => e.at - t.at);
 	}
 	e(() => {
-		let e = H.current;
+		let e = U.current;
 		e && e.scrollTo({
 			top: e.scrollHeight,
 			behavior: "smooth"
 		});
 	}, [
-		Z.length,
+		X.length,
 		r.messages.length,
 		b,
 		r.proposals.map((e) => `${e.pAgreedAt}${e.rAgreedAt}`).join()
 	]);
-	let te = N(v && _, () => G("chat_shown", () => o.track("chat_shown"))), ne = N(!!r.endAt && !!J, () => G("notice_viewed", () => o.track("notification_shown", { display: "chat" })));
-	async function Q(e) {
+	let re = N(v && _, () => G("chat_shown", () => o.track("chat_shown"))), ie = N(!!r.endAt && !!J, () => G("notice_viewed", () => o.track("notification_shown", { display: "chat" })));
+	async function Z(e) {
 		e?.preventDefault();
 		let t = E.trim();
 		if (!t || !_ || !b) return;
@@ -510,19 +497,11 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 		let s = await o.send(t, n);
 		L((e) => e.filter((e) => e.id !== n)), s || D((e) => e || t);
 	}
-	let $ = r.status === "completed";
-	if (R && J && _) return /* @__PURE__ */ c(z, {
-		time: h(J.start + J.duration),
-		onReturn: () => {
-			V(!1), requestAnimationFrame(() => {
-				U.current?.scrollIntoView({ block: "center" }), H.current?.parentElement?.querySelector("textarea")?.focus({ preventScroll: !0 });
-			});
-		}
-	});
-	let re = v && !_ && !$;
-	return /* @__PURE__ */ l("section", {
+	let Q = r.status === "completed", $ = V && R && !!J && _, ae = v && !_ && !Q;
+	return /* @__PURE__ */ l(s, { children: [/* @__PURE__ */ l("section", {
 		className: "phone",
 		"aria-label": "チャット画面",
+		inert: $,
 		children: [
 			/* @__PURE__ */ l("header", {
 				className: `chat-header ${d ? "with-action" : ""}`,
@@ -551,7 +530,7 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 			}),
 			/* @__PURE__ */ l("div", {
 				className: "message-list",
-				ref: H,
+				ref: U,
 				children: [
 					u,
 					!v && /* @__PURE__ */ l("div", {
@@ -563,10 +542,10 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 					}),
 					v && /* @__PURE__ */ c("div", {
 						className: "day-label",
-						ref: te,
+						ref: re,
 						children: "今日"
 					}),
-					Z.map((e) => {
+					X.map((e) => {
 						switch (e.k) {
 							case "fixed": {
 								let t = A[e.i], n = t.role === p;
@@ -580,7 +559,7 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 										children: t.text
 									}), /* @__PURE__ */ c("div", {
 										className: "message-time",
-										children: y(ee - t.ago * 6e4)
+										children: y(ne - t.ago * 6e4)
 									})] })]
 								}, `f${e.i}`);
 							}
@@ -597,7 +576,7 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 										children: e.m.body
 									}), /* @__PURE__ */ c("div", {
 										className: "message-time",
-										children: e.m.pending ? "送信中" : X(e.m.at)
+										children: e.m.pending ? "送信中" : te(e.m.at)
 									})] })]
 								}, e.m.id);
 							}
@@ -607,15 +586,10 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 								partnerRole: m
 							}, "confirm");
 							case "day": return J && /* @__PURE__ */ c(I, { p: J }, "day");
-							case "notice": return J && /* @__PURE__ */ c(B, {
-								time: h(J.start + J.duration),
-								refEl: (e) => {
-									U.current = e, ne.current = e;
-								}
-							}, "notice");
+							case "notice": return J && /* @__PURE__ */ c(ee, { refEl: ie }, "notice");
 						}
 					}),
-					re && /* @__PURE__ */ c("div", {
+					ae && /* @__PURE__ */ c("div", {
 						className: "system-message",
 						children: /* @__PURE__ */ c("span", { children: "体験は終了しました。実験者の指示に従ってください。" })
 					})
@@ -623,12 +597,12 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 			}),
 			/* @__PURE__ */ l("form", {
 				className: "composer",
-				onSubmit: Q,
+				onSubmit: Z,
 				children: [/* @__PURE__ */ c("textarea", {
 					value: E,
 					onChange: (e) => D(e.target.value),
 					onKeyDown: (e) => {
-						e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229 && (e.preventDefault(), Q());
+						e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229 && (e.preventDefault(), Z());
 					},
 					rows: 1,
 					disabled: !v || !_ || !b,
@@ -680,7 +654,7 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 					]
 				})
 			}),
-			$ && /* @__PURE__ */ c("div", {
+			Q && /* @__PURE__ */ c("div", {
 				className: "qd-finish",
 				children: /* @__PURE__ */ l("div", {
 					className: "qd-finish-card",
@@ -704,11 +678,11 @@ function V({ state: r, me: i, nowMs: a, actions: o, notes: u, onEndByParticipant
 				})
 			})
 		]
-	});
+	}), $ && /* @__PURE__ */ c(z, {})] });
 }
 //#endregion
 //#region src/ResearcherControls.tsx
-function H({ playing: e, messages: t, phase: r, seen: i, busy: a, run: o }) {
+function V({ playing: e, messages: t, phase: r, seen: i, busy: a, run: o }) {
 	let [u, d] = n(!1), f = S(t);
 	return /* @__PURE__ */ l(s, { children: [/* @__PURE__ */ c("button", {
 		className: "rp-toggle",
@@ -761,7 +735,7 @@ function H({ playing: e, messages: t, phase: r, seen: i, busy: a, run: o }) {
 }
 //#endregion
 //#region src/quickDateAdapter.ts
-function U(e) {
+function H(e) {
 	let t = [], n;
 	for (let { action: r, side: i, at: a, plan: o } of e.history) if (r === "propose" || r === "confirm" || r === "day" && !n && o?.start) {
 		n && (n.supersededAt = a);
@@ -803,11 +777,11 @@ function U(e) {
 }
 //#endregion
 //#region src/quickDateApi.ts
-var W = new URLSearchParams(location.search), G = W.get("room") || "", K = W.get("side") === "researcher", q = K ? null : W.get("k"), J = K && W.has("sync");
-async function Y(e, t, n = {}, r = t?.plan?.version) {
+var U = new URLSearchParams(location.search), W = U.get("room") || "", G = U.get("side") === "researcher", K = G ? null : U.get("k"), q = G && U.has("sync");
+async function J(e, t, n = {}, r = t?.plan?.version) {
 	let a = await i.rpc("quick_date", {
-		p_room: G,
-		p_token: q,
+		p_room: W,
+		p_token: K,
 		p_epoch: t?.epoch ?? null,
 		p_version: r ?? null,
 		p_action: e,
@@ -818,14 +792,14 @@ async function Y(e, t, n = {}, r = t?.plan?.version) {
 }
 //#endregion
 //#region src/App.tsx
-function X() {
-	o(J ? d(G) : null, 3);
+function Y() {
+	o(q ? d(W) : null, 3);
 	let [a, s] = n(null), [u, f] = n(""), [p, m] = n(!1), h = t(null), g = t(null), _ = t(null), v = t(0), y = t(0), b = a?.plan?.phase, x = a?.epoch;
 	async function S(e, t, n) {
 		let r = e !== "read";
 		r && (y.current++, m(!0));
 		try {
-			let i = await Y(e, r ? a : h.current, t, n);
+			let i = await J(e, r ? a : h.current, t, n);
 			if (r && g.current?.send({
 				type: "broadcast",
 				event: "sync",
@@ -840,7 +814,7 @@ function X() {
 		}
 	}
 	e(() => {
-		let e = i.channel("quick:" + G);
+		let e = i.channel("quick:" + W);
 		g.current = e;
 		let t = () => void S("read");
 		e.on("broadcast", { event: "sync" }, t).subscribe(), t();
@@ -849,16 +823,16 @@ function X() {
 			clearInterval(n), window.removeEventListener("focus", t), i.removeChannel(e);
 		};
 	}, []), e(() => {
-		if (!J || b !== "completed") return;
+		if (!q || b !== "completed") return;
 		let e = !0, t = setInterval(async () => {
-			let { data: t } = await i.rpc("exp_suite_questionnaire_export", { p_room: G });
-			e && t?.some((e) => Number(e.epoch) === x) && location.replace("/admin/?results=" + d(G));
+			let { data: t } = await i.rpc("exp_suite_questionnaire_export", { p_room: W });
+			e && t?.some((e) => Number(e.epoch) === x) && location.replace("/admin/?results=" + d(W));
 		}, 2e3);
 		return () => {
 			e = !1, clearInterval(t);
 		};
 	}, [x, b]), e(() => {
-		if (K || b !== "notified" || a?.plan?.seen) return;
+		if (G || b !== "notified" || a?.plan?.seen) return;
 		let e = setInterval(() => {
 			!document.hidden && _.current === x && !y.current && S("seen");
 		}, 500);
@@ -868,7 +842,7 @@ function X() {
 		b,
 		a?.plan?.seen
 	]), e(() => {
-		if (!K || b !== "notified" || !a?.plan?.seen) return;
+		if (!G || b !== "notified" || !a?.plan?.seen) return;
 		let e = window.setTimeout(() => {
 			let e = h.current;
 			e?.epoch === x && e?.plan?.phase === "notified" && e.plan.seen && !y.current && S("finish");
@@ -907,7 +881,7 @@ function X() {
 		className: "app-shell",
 		children: u || "接続を待っています…"
 	});
-	let I = a.side === "researcher" && /* @__PURE__ */ c(H, {
+	let I = a.side === "researcher" && /* @__PURE__ */ c(V, {
 		playing: b === "suggested" && C.length > 0,
 		messages: a.messages,
 		busy: p,
@@ -923,18 +897,18 @@ function X() {
 			u
 		]
 	});
-	if (a.side === "participant" && b === "completed" && q) return /* @__PURE__ */ c(r, {
-		room: G,
+	if (a.side === "participant" && b === "completed" && K) return /* @__PURE__ */ c(r, {
+		room: W,
 		epoch: a.epoch,
 		gender: a.participantGender,
-		accessKey: q
+		accessKey: K
 	}, x);
-	let L = U(a);
+	let L = H(a);
 	return L.messages.push(...j.filter((e) => e.at <= k && (!L.endAt || e.at < L.endAt))), L.messages.push(...C.filter((e) => e.at <= k && (!L.dayAt || e.at < L.dayAt))), /* @__PURE__ */ l("main", {
 		className: "app-shell",
 		children: [/* @__PURE__ */ c("div", {
 			className: "phone-stage",
-			children: /* @__PURE__ */ c(V, {
+			children: /* @__PURE__ */ c(B, {
 				state: L,
 				me: a.side,
 				nowMs: () => Date.now() + v.current,
@@ -968,5 +942,5 @@ function X() {
 		}), I]
 	});
 }
-a(u.includes(G) && (K || q) ? /* @__PURE__ */ c(X, {}) : "実験用のリンクから開いてください。");
+a(u.includes(W) && (G || K) ? /* @__PURE__ */ c(Y, {}) : "実験用のリンクから開いてください。");
 //#endregion

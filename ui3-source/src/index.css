@@ -1157,15 +1157,14 @@
 .qd-scene-time { color: #6f7f77; font-size: 12px; font-variant-numeric: tabular-nums; }
 
 /* STEP7 通知 */
-.qd-scene.qd-end { cursor: default; overflow-y: auto; }
-.qd-end .qd-scene-inner { width: min(100%, 340px); }
-.qd-end-time { margin: 20px 0 8px; font-size: clamp(44px, 9dvh, 64px); line-height: 1.2; font-weight: 700; color: #21312b; font-variant-numeric: tabular-nums; }
-.qd-end h2 { font-size: 21px; font-weight: 700; color: #21312b; }
-.qd-end p { margin: 10px 0 32px; font-size: 14px; color: #4a5c53; line-height: 1.8; }
-.qd-end button { width: min(100%, 240px); margin: auto; }
+.qd-scene.qd-end { cursor: default; overflow-y: auto; animation: qd-return 3s ease-in both; }
+@keyframes qd-return { 0%, 50% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .qd-scene.qd-end { animation: none; } }
+.qd-end .qd-scene-inner { width: min(100%, 340px); animation-delay: 0s; animation-duration: 340ms; }
+.qd-end h2 { margin-top: 16px; font-size: 21px; font-weight: 700; color: #21312b; }
+.qd-end p { margin-top: 10px; font-size: 14px; color: #4a5c53; line-height: 1.8; }
 .qd-notice { display: flex; max-width: 330px; align-items: flex-start; gap: 11px; margin: 18px auto 10px; padding: 13px 15px; border: 1px solid #e3eae6; border-radius: 18px; background: #fff; box-shadow: 0 4px 14px rgb(37 62 51 / 6%); animation: qd-rise 420ms ease-out; }
 .qd-notice-app { display: grid; width: 32px; height: 32px; flex: none; place-items: center; border-radius: 10px; background: #e6f1eb; color: #2f6b50; }
-.qd-notice-meta { color: #8a9891; font-size: 10.5px; font-variant-numeric: tabular-nums; }
 .qd-notice-title { margin-top: 1px; color: #21312b; font-size: 15px; font-weight: 800; }
 .qd-notice-body { margin-top: 1px; color: #4a5c53; font-size: 12.5px; line-height: 1.55; }
 

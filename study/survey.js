@@ -20,6 +20,14 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
       return () => { active = false; };
     }, [room, accessKey, epoch]);
 
+    // A successful submission and a reload of an already-sent form follow
+    // the same path. A failed launch can be retried without resubmitting.
+    React.useEffect(() => {
+      if (!sent || ui >= 3) return;
+      const timer = window.setTimeout(advance, 300);
+      return () => window.clearTimeout(timer);
+    }, [sent, ui, participant, epoch]);
+
     if (ui === 2 && gender !== 'male' && gender !== 'female')
       return h('main', {className: 'suite-survey', role: 'alert'}, '質問票の区分を確認できません。研究者にお知らせください。');
     const {ratings, comments} = formFor(ui, gender);
@@ -54,8 +62,9 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
         if (!token) return setError('共通リンクを開き直し、同じ参加者IDを入力して続けてください。');
         const {data, error} = await db.rpc('exp_suite_start', {p_token: token, p_id: participant});
         if (error) return setError(describeError(error, participant));
-        if (!data) throw new Error('Missing next UI');
-        location.assign(nextURL(data, 'participant'));
+        if (!data || Number(data.ui) <= ui || ![2,3].includes(Number(data.ui)))
+          throw new Error('Missing next UI');
+        location.replace(nextURL(data, 'participant'));
       } catch {
         setError('次の体験を開けませんでした。研究者にお知らせください。');
       } finally {
@@ -67,11 +76,9 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
       h('h1', null, 'UI' + numbers[ui - 1] + 'の質問票'),
       sent ? h(React.Fragment, null,
         h('p', null, '回答を送信しました。'),
-        ui < 3 ? h(React.Fragment, null,
-          h('p', null, '次はUI' + numbers[ui] + 'の体験です。'),
-          h('p', null, '研究者からシチュエーションの説明を受けたら、「次の体験を開始する」をクリックしてください。'),
-          h('button', {onClick: advance, disabled: busy}, '次の体験を開始する')
-        ) : h('p', null, 'これで3つの体験は終了です。ご協力ありがとうございました。')
+        ui === 3 ? h('p', null, 'これで3つの体験は終了です。ご協力ありがとうございました。')
+          : error ? h('button', {type:'button', onClick: advance, disabled: busy}, '次の体験への移動を再試行する')
+          : h('p', {role:'status'}, 'UI' + numbers[ui] + 'の体験に移動しています…')
       ) : h('form', {onSubmit: submit},
         h('p', null, 'ご自身がマッチングアプリを利用する立場を想定してお答えください。'),
         h('p', null, '選択式の設問はすべて、いずれか1つを選んでください。判断できない場合や回答したくない場合は「未回答」を選べます。'),

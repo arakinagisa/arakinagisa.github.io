@@ -172,28 +172,23 @@ function DayDivider({ p }: { p: Proposal }) {
 const NOTICE_TITLE = "時間になりました！";
 const NOTICE_BODY = "この後の予定は、お二人で決めましょう。";
 
-function EndScene({time, onReturn}: {time: string; onReturn: () => void}) {
+function EndScene() {
   return (
-    <section className="phone" aria-labelledby="end-title">
-      <div className="qd-scene qd-end">
-        <div className="qd-scene-inner">
-          <div className="qd-scene-eyebrow"><Icon name="bell" size={22} /></div>
-          <div className="qd-end-time">{time}</div>
-          <h2 id="end-title">{NOTICE_TITLE}</h2>
-          <p>{NOTICE_BODY}</p>
-          <button autoFocus className="qd-primary" onClick={onReturn}>チャットに戻る</button>
-        </div>
+    <div className="qd-scene qd-end" role="status">
+      <div className="qd-scene-inner">
+        <div className="qd-scene-eyebrow"><Icon name="bell" size={22} /></div>
+        <h2 id="end-title">{NOTICE_TITLE}</h2>
+        <p>{NOTICE_BODY}</p>
       </div>
-    </section>
+    </div>
   );
 }
 
-function NoticeItem({ time, refEl }: { time: string; refEl: React.Ref<HTMLDivElement> }) {
+function NoticeItem({ refEl }: { refEl: React.Ref<HTMLDivElement> }) {
   return (
     <div className="qd-notice" ref={refEl}>
       <span className="qd-notice-app"><Icon name="bell" size={16} stroke={2} /></span>
       <div>
-        <div className="qd-notice-meta">{time}</div>
         <div className="qd-notice-title">{NOTICE_TITLE}</div>
         <div className="qd-notice-body">{NOTICE_BODY}</div>
       </div>
@@ -225,8 +220,8 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   const [draft, setDraft] = useState("");
   const [pending, setPending] = useState<(Msg & { pending: true })[]>([]);
   const [endVisible, setEndVisible] = useState(false);
+  const [foreground, setForeground] = useState(!document.hidden);
   const listRef = useRef<HTMLDivElement>(null);
-  const noticeRef = useRef<HTMLDivElement>(null);
   const sent = useRef(new Set<string>());
   const once = (key: string, fn: () => void) => {
     const k = `${state.epoch}:${key}`;
@@ -270,7 +265,22 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
     if (fresh) {setShowProfile(false); setEndVisible(true);}
   }, [state.endAt]);
   useEffect(() => {
-    if (endVisible) once("notification_shown", () => actions.track("notification_shown", { display: "fullscreen" }));
+    if (!endVisible) return;
+    once("notification_shown", () => actions.track("notification_shown", { display: "fullscreen" }));
+    // Leave the alert visible for a full three seconds even with reduced
+    // motion. If the tab was hidden, replay it on return.
+    let timer: number;
+    const restart = () => {
+      clearTimeout(timer);
+      setForeground(!document.hidden);
+      if (!document.hidden) timer = window.setTimeout(() => setEndVisible(false), 3000);
+    };
+    restart();
+    document.addEventListener("visibilitychange", restart);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", restart);
+    };
   }, [endVisible]);
 
   // メッセージの時刻表示（当日以降は、合意した予定の時刻を基準に進める）
@@ -317,19 +327,12 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   }
 
   const finished = state.status === "completed";
-  if (endVisible && confirmedP && active) {
-    return <EndScene time={hm(confirmedP.start + confirmedP.duration)} onReturn={() => {
-      setEndVisible(false);
-      requestAnimationFrame(() => {
-        noticeRef.current?.scrollIntoView({block: "center"});
-        listRef.current?.parentElement?.querySelector("textarea")?.focus({preventScroll:true});
-      });
-    }} />;
-  }
+  const showingNotice = foreground && endVisible && !!confirmedP && active;
   const endedEarly = ready && !active && !finished;
 
   return (
-    <section className="phone" aria-label="チャット画面">
+    <>
+    <section className="phone" aria-label="チャット画面" inert={showingNotice}>
       <header className={`chat-header ${onEndByParticipant ? "with-action" : ""}`}>
         <button className="profile profile-button" disabled={!ready} onClick={() => { setShowProfile(true); actions.track("profile_opened"); }} aria-label={`${partner.name}のプロフィールを見る`}>
           {ready && (
@@ -388,10 +391,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
             case "day":
               return confirmedP && <DayDivider key="day" p={confirmedP} />;
             case "notice":
-              return confirmedP && (
-                <NoticeItem key="notice" time={hm(confirmedP.start + confirmedP.duration)}
-                  refEl={(el) => { noticeRef.current = el; (noticeShownRef as React.MutableRefObject<HTMLDivElement | null>).current = el; }} />
-              );
+              return confirmedP && <NoticeItem key="notice" refEl={noticeShownRef} />;
           }
         })}
         {endedEarly && <div className="system-message"><span>体験は終了しました。実験者の指示に従ってください。</span></div>}
@@ -444,5 +444,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
         </div>
       )}
     </section>
+    {showingNotice && <EndScene />}
+    </>
   );
 }
