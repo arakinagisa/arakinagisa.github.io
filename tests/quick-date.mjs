@@ -33,7 +33,19 @@ assert.equal(restored.endAt,106);
 assert.equal(restored.proposals[1].rAgreedAt,103);
 console.log('Quick date timeline and date settings passed');
 
-import {invitation,findInvitation} from '../ui3-source/src/experiment.ts';
+import {invitation,findInvitation,pendingReplyId} from '../ui3-source/src/experiment.ts';
+for (const me of ['participant','researcher']) {
+  const other = me === 'participant' ? 'researcher' : 'participant';
+  for (const hours of [1,2]) {
+    const invite = {side:other, body:invitation(hours), id:'request', at:100};
+    const chat = {side:me, body:'こんにちは', id:'msg', at:101};
+    assert.equal(pendingReplyId([chat], me, 'female'), null);
+    assert.equal(pendingReplyId([invite], me, 'female'), invite.id);
+    assert.equal(pendingReplyId([invite], me, 'male'), null);
+    assert.equal(pendingReplyId([invite], other, 'female'), null);
+    assert.equal(pendingReplyId([invite, chat], me, 'female'), null);
+  }
+}
 for(const hours of [1,2]){
   const messages=[{side:'participant',body:'カフェ巡りが好きで、よく行きます！'}];
   assert.equal(findInvitation(messages),null);

@@ -82,8 +82,11 @@ export const clock = (ms: number) => {
 export const activeProposal = (ps: Proposal[]) => ps.find((p) => p.supersededAt === null) ?? null;
 
 export const invitation = (hours: number) => `今度、カフェで${hours}時間だけでもお話ししませんか？`;
+const invitationIndex = (messages: Pick<Msg, "body">[]) =>
+  messages.findIndex(m => m.body === invitation(1) || m.body === invitation(2));
+
 export function findInvitation(messages: Pick<Msg, "body" | "side">[]) {
-  const index = messages.findIndex(m => m.body === invitation(1) || m.body === invitation(2));
+  const index = invitationIndex(messages);
   if (index < 0) return null;
   const first = messages[index];
   return {
@@ -92,12 +95,20 @@ export function findInvitation(messages: Pick<Msg, "body" | "side">[]) {
   };
 }
 
+// どちらの画面でも、女性役が相手の誘いにまだ返信していないときだけ用意する。
+export function pendingReplyId(messages: Msg[], me: Side, role: Role) {
+  if (role !== "female") return null;
+  const index = invitationIndex(messages);
+  if (index < 0 || messages[index].side === me) return null;
+  return messages.slice(index + 1).some(m => m.side === me) ? null : messages[index].id;
+}
+
 // 実験用の架空の日時（日本時間）。滞在時間は送信した誘い文から取得。
 export const DEMO_START = "2026-12-20T13:00";
 
 // 固定会話と同様に表示専用。送信済みの返信時刻を基準に両画面で再生する。
 export function scheduleDialogue(messages: (Pick<Msg, "body" | "side"> & {sentAt: number})[]): Msg[] {
-  const index = messages.findIndex(m => m.body === invitation(1) || m.body === invitation(2));
+  const index = invitationIndex(messages);
   if (index < 0) return [];
   const sender = messages[index].side;
   const reply = messages.slice(index + 1).find(m => m.side !== sender &&

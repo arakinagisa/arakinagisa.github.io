@@ -2,7 +2,7 @@ const harutoImg="/ui3/assets/haruto-zzjqTduZ.webp";
 const nanamiImg="/ui3/assets/nanami-BkYSOIl3.webp";
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import {
-  clock, dateLabel, durLabel, hm, invitation, findInvitation,
+  clock, dateLabel, durLabel, hm, invitation, findInvitation, pendingReplyId,
   type Msg, type Proposal, type Role, type ServerState, type Side,
 } from "./experiment";
 
@@ -242,6 +242,16 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
     setPending([]);
     setEndVisible(false);
   }, [state.epoch]);
+
+  // 再同期や手動での削除で同じ返信を復元しない。送信は本人が行う。
+  const draftedFor = useRef<string | null>(null);
+  const replyTo = ready && active && !state.dayAt && !state.confirmedAt
+    ? pendingReplyId(state.messages, me, myRole) : null;
+  useEffect(() => {
+    if (!replyTo || draftedFor.current === replyTo) return;
+    draftedFor.current = replyTo;
+    setDraft(current => current || "いいですよ");
+  }, [replyTo]);
 
   // 固定チャットのあと、少し間をおいてシステムの提案を表示
   useEffect(() => {
