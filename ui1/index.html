@@ -16,6 +16,11 @@
     <link rel="stylesheet" href="/study/mobile.css?v=2">
     <script type="module" src="/study/mobile.js?v=2"></script>
     <link rel="stylesheet" href="/study/desktop.css?v=1">
+    <style>
+      .suite-survey legend, .suite-comment { font-size: 17px; }
+      /* Keep the comment input at 14px on desktop and the mobile stylesheet's 16px. */
+      .suite-comment :where(textarea) { font-size: 14px; }
+    </style>
   </head>
   <body>
     
