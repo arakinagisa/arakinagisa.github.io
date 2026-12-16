@@ -41,11 +41,10 @@ function roundOf(state) {
 
 export async function finishEarly(side, state, endChat) {
   if (side !== 'researcher' || state?.phase !== 'live' || state.ended_at != null)
-    return null;
+    return;
   const ended = await endChat();
   if (ended?.epoch !== state.epoch || ended.ended_at == null)
     throw new Error('The active chat did not finish');
-  return roundOf(ended);
 }
 
 export function useChatSurvey(React, side, room, state, channel, endChat) {
@@ -56,7 +55,6 @@ export function useChatSurvey(React, side, room, state, channel, endChat) {
   const epoch = state?.ended_at != null ? state.epoch : null;
   const key = 'ui1-survey:' + side + ':' + room;
   const round = roundOf(state);
-  const [earlyRound, setEarlyRound] = React.useState(null);
   const [busy, setBusy] = React.useState(false);
   const [failed, setFailed] = React.useState(false);
   const live = side === 'researcher' && !!endChat && round == null;
@@ -86,24 +84,19 @@ export function useChatSurvey(React, side, room, state, channel, endChat) {
     return () => { clearInterval(id); gate.current = null; };
   }, [key, round, epoch, side, channel]);
 
-  // A single confirmation during testing covers both steps. Wait for the
-  // matching server snapshot, even when the broadcast precedes the RPC reply.
-  React.useEffect(() => {
-    if (round && earlyRound === round) gate.current?.finish();
-  }, [round, earlyRound]);
-
   const ready = round != null && stage === 'waiting';
-  async function confirm() {
-    if (busy || side !== 'researcher') return;
-    if (!live) {
-      dialog.current?.close();
-      if (ready) gate.current?.finish();
-      return;
-    }
+  // Only a separate confirmation in the header may open the questionnaire.
+  function releaseSurvey() {
+    if (busy || side !== 'researcher' || !ready) return;
+    dialog.current?.close();
+    gate.current?.finish();
+  }
+  async function stopChat() {
+    if (busy || !live) return;
     setBusy(true);
     setFailed(false);
     try {
-      setEarlyRound(await finishEarly(side, state, endChat));
+      await finishEarly(side, state, endChat);
       dialog.current?.close();
     } catch {
       setFailed(true);
@@ -118,15 +111,15 @@ export function useChatSurvey(React, side, room, state, channel, endChat) {
     title:live ? 'テスト用に5分を待たずに終了します' : undefined
   }, stage === 'confirmed' ? '終了済み' : stage === 'sending' ? '送信中…' : '終了');
   const confirmation = side === 'researcher' && (live || ready) &&
-    h('dialog', {key:state.epoch, ref:dialog, className:'invite-card confirm-card chat-end-dialog',
+    h('dialog', {key:state.epoch + (live ? ':chat' : ':survey'), ref:dialog, className:'invite-card confirm-card chat-end-dialog',
       'aria-labelledby':'finish-title', onCancel:event => { if (busy) event.preventDefault(); }},
       h('h2', {id:'finish-title'}, live ? '5分を待たずに終了しますか？' : '体験を終了しますか？'),
-      h('p', null, live ? 'テスト用の操作です。チャットを終了し、参加者の画面に質問票を表示します。'
+      h('p', null, live ? 'チャットのみ終了します。質問票に進むときは、画面右上の「終了」を押してください。'
         : '終了すると、参加者の画面に質問票が表示されます。'),
-      failed && h('p', {role:'alert'}, '終了を確認できませんでした。もう一度お試しください。'),
+      live && failed && h('p', {role:'alert'}, '終了を確認できませんでした。もう一度お試しください。'),
       h('div', {className:'confirm-actions'},
         h('button', {className:'confirm-secondary', disabled:busy, onClick:() => dialog.current.close()}, 'キャンセル'),
-        h('button', {className:'confirm-primary', disabled:busy, onClick:confirm}, busy ? '終了中…' : '終了する')
+        h('button', {className:'confirm-primary', disabled:busy, onClick:live ? stopChat : releaseSurvey}, busy ? '終了中…' : '終了する')
       )
     );
   const note = side === 'participant' ? '質問票が表示されるまで、このままお待ちください。'

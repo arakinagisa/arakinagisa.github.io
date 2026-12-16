@@ -2,16 +2,15 @@ import assert from 'node:assert/strict';
 import {chatGate, finishEarly} from '../study/transition.js';
 import {removeData} from '../study/data-management.js';
 
-// A test run may end early only from a live researcher view. Do not
-// release any questionnaire on a failed, stale, or incomplete reply.
+// Ending the chat never releases the questionnaire, even on success.
 const live = {epoch:3, phase:'live', ended_at:null};
 let ends = 0;
 const end = async () => { ends++; return {epoch:3, ended_at:100}; };
-assert.equal(await finishEarly('participant', live, end), null);
-assert.equal(await finishEarly('researcher', {...live,phase:'ready'}, end), null);
-assert.equal(await finishEarly('researcher', {...live,ended_at:90}, end), null);
+assert.equal(await finishEarly('participant', live, end), undefined);
+assert.equal(await finishEarly('researcher', {...live,phase:'ready'}, end), undefined);
+assert.equal(await finishEarly('researcher', {...live,ended_at:90}, end), undefined);
 assert.equal(ends, 0);
-assert.equal(await finishEarly('researcher', live, end), '3:100');
+assert.equal(await finishEarly('researcher', live, end), undefined);
 assert.equal(ends, 1);
 await assert.rejects(finishEarly('researcher', live, async () => live));
 await assert.rejects(finishEarly('researcher', live, async () => ({epoch:4,ended_at:100})));
