@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { Action } from "./quickDateApi";
 import {
   findInvitation,
@@ -21,6 +21,8 @@ export function ResearcherControls({
   run: (action: Action, data?: object) => Promise<boolean>;
 }) {
   const [open, toggle] = useState(false);
+  const confirmEnd = useRef<HTMLDialogElement>(null);
+  const canFinish = phase === "notified" && seen && !busy;
   const invite = findInvitation(messages);
   return (
     <>
@@ -31,6 +33,32 @@ export function ResearcherControls({
       >
         研究者用
       </button>
+      {phase !== "completed" && (
+        <>
+          <button
+            className="end-button"
+            disabled={!canFinish}
+            title={canFinish ? "参加者の質問票に進む" : "参加者の画面に終了通知が表示されると終了できます"}
+            onClick={() => {
+              toggle(false);
+              confirmEnd.current?.showModal();
+            }}
+          >
+            終了
+          </button>
+          <dialog className="qd-end-dialog" ref={confirmEnd} aria-labelledby="finish-title">
+            <h2 id="finish-title">体験を終了しますか？</h2>
+            <p>終了すると、参加者の画面に質問票が表示されます。</p>
+            <div>
+              <button onClick={() => confirmEnd.current?.close()}>キャンセル</button>
+              <button className="rp-primary" disabled={!canFinish} onClick={() => {
+                confirmEnd.current?.close();
+                void run("finish");
+              }}>終了する</button>
+            </div>
+          </dialog>
+        </>
+      )}
       {open && (
         <aside className="rp-panel">
           <div className="rp-form">
@@ -52,21 +80,11 @@ export function ResearcherControls({
             >
               デート当日に進む
             </button>}
-            <button
-              className="rp-primary"
-              disabled={busy || phase !== "notified" || !seen}
-              onClick={() => {
-                if (confirm("体験を終了し、質問票に進みますか？"))
-                  run("finish");
-              }}
-            >
-              体験を終了する
-            </button>
             {phase === "notified" && !seen && (
               <p>参加者側の通知表示を待っています。</p>
             )}
             {phase === "notified" && seen && (
-              <p>通知の表示から約7秒後に質問票へ進みます。切り替わらない場合は「体験を終了する」を押してください。</p>
+              <p>参加者に通知が表示されました。右上の「終了」を押すと質問票へ進めます。</p>
             )}
             <button
               className="rp-danger"

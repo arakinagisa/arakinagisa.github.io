@@ -13,7 +13,6 @@ export type Action =
   | "notify"
   | "finish"
   | "reset"
-  | "interrupt"
   | "seen";
 export async function request(
   action: Action,

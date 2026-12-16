@@ -205,9 +205,9 @@ type Item =
   | { k: "day"; at: number }
   | { k: "notice"; at: number };
 
-export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipant, exitNote }: {
+export function ChatScreen({ state, me, nowMs, actions, notes, exitNote }: {
   state: ServerState; me: Side; nowMs: () => number; actions: Actions;
-  notes?: ReactNode; onEndByParticipant?: () => void; exitNote?: ReactNode;
+  notes?: ReactNode; exitNote?: ReactNode;
 }) {
   const myRole: Role = me === "participant" ? state.participantGender : state.participantGender === "male" ? "female" : "male";
   const partnerRole: Role = myRole === "male" ? "female" : "male";
@@ -333,7 +333,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
   return (
     <>
     <section className="phone" aria-label="チャット画面" inert={showingNotice}>
-      <header className={`chat-header ${onEndByParticipant ? "with-action" : ""}`}>
+      <header className="chat-header">
         <button className="profile profile-button" disabled={!ready} onClick={() => { setShowProfile(true); actions.track("profile_opened"); }} aria-label={`${partner.name}のプロフィールを見る`}>
           {ready && (
             <>
@@ -345,7 +345,6 @@ export function ChatScreen({ state, me, nowMs, actions, notes, onEndByParticipan
             </>
           )}
         </button>
-        {onEndByParticipant && ready && active && <button className="end-link" onClick={onEndByParticipant}>体験を中断</button>}
       </header>
 
       <div className="message-list" ref={listRef}>

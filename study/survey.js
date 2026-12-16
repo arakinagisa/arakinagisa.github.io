@@ -80,8 +80,8 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
           : error ? h('button', {type:'button', onClick: advance, disabled: busy}, '次の体験への移動を再試行する')
           : h('p', {role:'status'}, 'UI' + numbers[ui] + 'の体験に移動しています…')
       ) : h('form', {onSubmit: submit},
-        h('p', null, 'ご自身がマッチングアプリを利用する立場を想定してお答えください。'),
-        h('p', null, '選択式の設問はすべて、いずれか1つを選んでください。判断できない場合や回答したくない場合は「未回答」を選べます。'),
+        h('p', null, 'ご自身がマッチングアプリを使う場面を想像しながら、感じたままにお答えください。'),
+        h('p', null, '各質問について、最も近いものを1つお選びください。判断が難しい場合や、答えたくない場合は「未回答」を選べます。'),
         ratings.map(([, prompt], i) => h('fieldset', {key: i, disabled: busy},
           h('legend', null, 'Q' + (i + 1) + '　' + prompt),
           h('div', {className: 'suite-scale'},
@@ -91,7 +91,8 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
                 h('input', {type: 'radio', name: 'q' + (i + 1), value, required: true,
                   checked: choices[i] === value,
                   onChange: () => setChoices(previous => ({...previous, [i]: value}))}),
-                ' ', value ? value + ' ' + label : label);
+                value && h('span', {className: 'suite-value'}, value),
+                h('span', null, label));
             })
           )
         )),
