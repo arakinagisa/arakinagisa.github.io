@@ -47,6 +47,28 @@
     height: var(--chat-height, 100dvh);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
+  /* UI① only. Release the document as soon as the chat becomes a survey. */
+  html[data-ui="1"]:has(.phone-stage),
+  html[data-ui="1"]:has(.phone-stage) body {
+    height: 100%;
+    overflow: hidden;
+    overscroll-behavior-y: none;
+  }
+  html[data-ui="1"] .app-shell {
+    /* Anchor to document coordinates. Safari can pan the page as well as
+       the visual viewport, and may report a stale offset after dismissal. */
+    position: absolute;
+    top: clamp(0px, var(--chat-top, 0px), 100dvh - var(--chat-height, 100dvh));
+    height: min(100dvh, var(--chat-height, 100dvh));
+    overflow: clip;
+  }
+  html[data-ui="1"] .ambient { display: none; }
+  html[data-ui="1"] .phone { overflow: clip; }
+  html[data-ui="1"] :is(.thread-list, .message-list) {
+    min-height: 0;
+    overscroll-behavior-y: none;
+  }
+
   .phone-stage { container: chat / size; }
   .chat-header { min-height: 58px; padding: 6px 10px; flex: none; }
   .profile-button, .end-link, .header-end, .end-button { min-height: 44px; }
