@@ -1,0 +1,127 @@
+/* Shared by the entry page, the three chats and their questionnaires.
+   Keep normal document scrolling for forms. Only the chat fills the viewport. */
+@media (max-width: 700px), (pointer: coarse) and (max-width: 1024px) {
+  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+  body { min-width: 0; min-height: 0; }
+  button, .suite-scale label, .cafe-options label { touch-action: manipulation; }
+  .access, .access form, .access label, .suite-comment { grid-template-columns: minmax(0, 1fr); }
+  .access { margin: clamp(12px, 5dvh, 40px) auto; padding: clamp(14px, 4vw, 20px); overflow-wrap: anywhere; }
+  .access input, .access select, .rp-form input:not([type=checkbox]), .rp-form select,
+  .suite-comment textarea, .composer textarea { min-width: 0; font-size: 16px; }
+  .access button, .access input:not([type=checkbox], [type=radio]) { min-height: 44px; }
+  .access .role-choice button { min-height: 64px; }
+
+  .suite-survey {
+    width: min(680px, 100% - 16px);
+    margin: 10px auto max(16px, env(safe-area-inset-bottom));
+    padding: clamp(12px, 3.5vw, 22px);
+    overflow-wrap: anywhere;
+  }
+  .suite-survey h1 { font-size: 20px; }
+  .suite-survey form > p { font-size: 15px; margin-top: 8px; }
+  .suite-survey fieldset { min-width: 0; padding: 8px; margin: 20px 0; }
+  .suite-survey legend { max-width: 100%; font-size: 15px; font-weight: 600; }
+  .suite-scale { display: grid; grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .suite-scale label {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+    padding: 7px 10px;
+    font-size: 15px;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: #f5f8f6;
+  }
+  .suite-scale input { flex: none; width: 20px; height: 20px; margin: 0; }
+  .suite-scale label:has(input:checked) { background: #e5f2e9; border-color: #397159; color: #1c4e37; }
+  .suite-scale label:focus-within { outline: 2px solid #397159; outline-offset: 1px; }
+  .suite-comment { font-size: 15px; }
+  .suite-comment textarea { width: 100%; scroll-margin-block: 12px; }
+  .suite-survey button { width: 100%; min-height: 48px; }
+
+  .app-shell {
+    position: fixed;
+    left: 0;
+    top: var(--chat-top, 0px);
+    height: var(--chat-height, 100dvh);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .phone-stage { container: chat / size; }
+  .chat-header { min-height: 58px; padding: 6px 10px; flex: none; }
+  .profile-button, .end-link, .header-end, .end-button { min-height: 44px; }
+  .lock-button, .back-button, .modal-close, .sheet-close, .send-button { width: 44px; height: 44px; }
+  .sheet-close, .modal-close { top: 9px; right: 9px; }
+  .live-bar { flex: none; padding: 4px 8px; gap: 8px; }
+  .live-bar.is-live { justify-content: space-evenly; }
+  .live-bar .live-bar-timer, .live-bar .live-end { flex: none; white-space: nowrap; }
+  .live-bar .live-end { min-height: 38px; min-width: 44px; font-size: 12px; }
+  .standby-bar { gap: 2px; padding-block: 6px; }
+  .share-note { font-size: 12px; padding: 4px 8px 0; }
+  .message-list { min-height: 0; padding: 12px; overscroll-behavior-y: contain; }
+  .message-row > div:not(.avatar) { min-width: 0; max-width: min(85%, 330px); }
+  .bubble, .draft-text { font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+  .bubble, .live-draft { padding: 10px 12px; }
+  .live-draft { min-width: 0; width: min(250px, 100%); }
+  .typing-label, .message-time, .system-message { font-size: 11px; }
+  .composer { flex: none; gap: 8px; padding: 8px 10px 10px; }
+  .composer textarea {
+    field-sizing: content;
+    width: 0;
+    min-height: 44px;
+    max-height: 92px;
+    padding: 9px 10px;
+    line-height: 24px;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+  }
+  .composer textarea::placeholder { font-size: 13px; }
+  /* Older mobile browsers do not grow textareas for wrapped preset text. */
+  @supports not (field-sizing: content) {
+    .composer textarea:not(:placeholder-shown) { min-height: 68px; }
+  }
+  .online-toast.sheet, .invite-card, .qd-finish, .qd-scene {
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .online-toast.sheet { padding: 16px; gap: 12px; }
+  .sheet .online-toast-body { padding-right: 36px; }
+  .sheet .online-toast-body p, .notice-card p { font-size: 14px; }
+  .sheet-actions button, .notice-primary, .notice-secondary { min-height: 44px; font-size: 14px; }
+  .modal-layer { padding: 10px; }
+  .notice-card { padding: 20px 16px 16px; }
+  .qd-suggest.cafe { padding: 14px; margin: 14px auto 4px; }
+  .cafe-options { gap: 10px; flex-wrap: wrap; }
+  .cafe-options label { flex: 1 0 auto; justify-content: center; min-height: 44px; border: 1px solid #d6e3db; border-radius: 10px; }
+  .cafe-options label:has(:checked) { background: #e5f2e9; border-color: #397159; }
+  .qd-scene, .qd-finish { padding: 14px; }
+  .rp-panel { max-width: calc(100vw - 20px); max-height: calc(var(--chat-height, 100dvh) - 58px); }
+
+  /* The software keyboard may shrink only the visual viewport. */
+  @container chat (max-height: 460px) {
+    .chat-header { min-height: 46px; padding-block: 1px; }
+    .message-list { padding-block: 4px; }
+    .message-row { margin: 6px 0; }
+    .live-bar { padding-block: 1px; }
+    .composer { padding-block: 4px; gap: 5px; }
+    .composer textarea { max-height: 68px; }
+    .share-note { padding-top: 0; font-size: 11px; }
+    .qd-suggest.cafe { padding: 10px 12px; margin-block: 4px; }
+    .cafe .qd-suggest-title { margin-top: 4px; font-size: 15px; }
+    .cafe-options { margin-block: 6px; }
+    .cafe-preview { padding: 6px 10px; margin-bottom: 6px; }
+    .online-toast.sheet { gap: 6px; padding-block: 10px; }
+    .sheet-actions { flex-direction: row; flex-wrap: wrap; }
+    .sheet-actions .online-toast-button { flex: 1 0 auto; }
+    .notice-card { padding-block: 12px; }
+    .notice-card p, .notice-primary { margin-top: 6px; }
+  }
+  @container chat (max-height: 245px) {
+    .phone:has(.live-bar) .chat-header { display: none; }
+    .composer textarea, .composer textarea:not(:placeholder-shown) { min-height: 44px; max-height: 44px; }
+    .qd-scene-date, .qd-scene-who { margin-top: 4px; }
+    .qd-scene-date span { font-size: 28px; }
+    .qd-end h2 { margin-top: 4px; }
+  }
+}
