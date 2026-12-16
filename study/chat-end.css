@@ -1,11 +1,28 @@
 .chat-header .header-end:disabled { cursor: default; }
-.chat-header dialog.confirm-card { position: fixed; margin: auto; padding: 24px; border: 0; width: min(340px, 100% - 32px); color: #21312b; }
-.chat-header dialog.confirm-card::backdrop { background: rgb(24 37 32 / 40%); }
-.chat-header .confirm-actions button { min-height: 44px; }
+dialog.chat-end-dialog { position: fixed; margin: auto; padding: 24px; border: 0; width: min(340px, 100% - 32px); color: #21312b; }
+dialog.chat-end-dialog::backdrop { background: rgb(24 37 32 / 40%); }
+.chat-end-dialog .confirm-actions button { min-height: 44px; }
 .chat-wait {
   padding: 16px;
   color: #315e4d;
   background: #f1f6f3;
   text-align: center;
   font-size: 14px;
+}
+
+.chat-end-dialog [role="alert"] { color: #a02723; }
+.live-bar.is-live .live-end {
+  min-width: 52px;
+  min-height: 36px;
+  font-size: 13px;
+  background: #fff;
+  color: #245744;
+  border-color: #fff;
+  font-weight: 700;
+}
+.live-bar.is-live .live-end:hover { background: #e5f2e9; }
+.live-bar.is-live .live-end:disabled { opacity: .65; cursor: wait; }
+@media (max-width: 400px) {
+  .live-bar.is-live:has(.live-end) { gap: 6px; padding-inline: 6px; }
+  .live-bar.is-live:has(.live-end) .live-bar-timer { font-size: 16px; }
 }
