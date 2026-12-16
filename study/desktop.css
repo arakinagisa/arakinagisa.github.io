@@ -1,0 +1,23 @@
+/* Use the same outer width throughout the study. Keep the existing mobile
+   layout on narrow windows and on touch devices up to 1024px wide. */
+@media (min-width: 701px) and (not (pointer: coarse)), (min-width: 1025px) {
+  /* The entry page also hosts researcher forms and results. */
+  .access:has(> .role-choice, > form > .actions, > p:only-child),
+  .app-shell,
+  .suite-survey {
+    width: min(100%, 800px);
+    margin-inline: auto;
+  }
+
+  body:has(.app-shell) {
+    background: #f4f7f5;
+  }
+
+  /* Keep long forms centred on systems with a scrollbar, but reserve
+     gutters only when they fit outside the entire 800px column. */
+  @media (min-width: 848px) {
+    html:has(.suite-survey) {
+      scrollbar-gutter: stable both-edges;
+    }
+  }
+}
