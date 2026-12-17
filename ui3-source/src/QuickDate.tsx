@@ -2,7 +2,7 @@ const harutoImg="/ui3/assets/haruto-zzjqTduZ.webp";
 const nanamiImg="/ui3/assets/nanami-BkYSOIl3.webp";
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import {
-  clock, dateLabel, durLabel, hm, invitation, findInvitation, pendingReplyId,
+  clock, dateLabel, durLabel, hm, initialChat, invitation, findInvitation, pendingReplyId,
   type Msg, type Proposal, type Role, type ServerState, type Side,
 } from "./experiment";
 
@@ -22,13 +22,6 @@ export const PEOPLE: Record<Role, { name: string; label: string; img: string; ho
     bio: "「はじめまして！都内の大学4年生です。休日は静かなカフェを巡ったり、旅行先で写真を撮るのが好きです📷✨ お互いに気を遣わず、話すテンポが合う方と出会えたらいいなと思っています！気軽にメッセージしてください😊」",
   },
 };
-
-// シチュエーション提示用の固定履歴（保存しない）。分 = 体験開始時刻からのずれ
-const FIXED_CHAT: { role: Role; text: string; ago: number }[] = [
-  { role: "male", text: "休日は何をしていることが多いですか？", ago: 9 },
-  { role: "female", text: "カフェ巡りが好きで、よく行きます！", ago: 7 },
-  { role: "male", text: "カフェ巡り好きなんですね！", ago: 6 },
-];
 
 export type Actions = {
   send: (body: string, id: string) => Promise<boolean>;
@@ -198,7 +191,6 @@ function NoticeItem({ refEl }: { refEl: React.Ref<HTMLDivElement> }) {
 
 /* ───────── チャット画面 ───────── */
 type Item =
-  | { k: "fixed"; i: number; at: number }
   | { k: "suggest"; at: number }
   | { k: "msg"; m: Msg & { pending?: boolean }; at: number }
   | { k: "confirm"; at: number }
@@ -291,10 +283,8 @@ export function ChatScreen({ state, me, nowMs, actions, notes, exitNote, advance
     return clock(at);
   };
 
-  const base = state.startedAt ?? nowMs();
   const items: Item[] = [];
   if (ready) {
-    FIXED_CHAT.forEach((_, i) => items.push({ k: "fixed", i, at: -3 + i }));
     if (active && revealed && !state.proposals.length && !findInvitation(state.messages)) items.push({ k: "suggest", at: 0 });
     if (state.dayAt && confirmedP) items.push({ k: "day", at: state.dayAt });
     const ids = new Set(state.messages.map((m) => m.id));
@@ -307,7 +297,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, exitNote, advance
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTo({ top: el.scrollHeight, behavior: "smooth" });
-  }, [items.length, state.messages.length, revealed, state.proposals.map((p) => `${p.pAgreedAt}${p.rAgreedAt}`).join()]);
+  }, [ready, items.length, state.messages.length, revealed, state.proposals.map((p) => `${p.pAgreedAt}${p.rAgreedAt}`).join()]);
 
   const chatRef = useShown<HTMLDivElement>(ready && active, () => once("chat_shown", () => actions.track("chat_shown")));
   const noticeShownRef = useShown<HTMLDivElement>(!!state.endAt && !!confirmedP, () =>
@@ -355,22 +345,22 @@ export function ChatScreen({ state, me, nowMs, actions, notes, exitNote, advance
             <p>準備が整うまで、この画面のままお待ちください。</p>
           </div>
         )}
-        {ready && <div className="day-label" ref={chatRef}>今日</div>}
+        {ready && initialChat.map(({ sp, body }, index) => {
+          if (sp === "day") return (
+            <div className="system-message" key={index} ref={index === 0 ? chatRef : null}>
+              <span>{body}</span>
+            </div>
+          );
+          const mine = sp === myRole;
+          return (
+            <div className={`message-row ${mine ? "mine" : ""}`} key={index}>
+              {!mine && <Avatar role={partnerRole} size="small" />}
+              <div><div className="bubble">{body}</div></div>
+            </div>
+          );
+        })}
         {items.map((it) => {
           switch (it.k) {
-            case "fixed": {
-              const f = FIXED_CHAT[it.i];
-              const mine = f.role === myRole;
-              return (
-                <div className={`message-row ${mine ? "mine" : ""}`} key={`f${it.i}`}>
-                  {!mine && <Avatar role={partnerRole} size="small" />}
-                  <div>
-                    <div className="bubble">{f.text}</div>
-                    <div className="message-time">{clock(base - f.ago * 60000)}</div>
-                  </div>
-                </div>
-              );
-            }
             case "suggest":
               return <SuggestCard key={state.epoch} invite={actions.invite} />;
             case "msg": {

@@ -2,6 +2,20 @@ export type Side = "participant" | "researcher";
 export type Role = "female" | "male";
 export type Duration = 60 | 120;
 
+// Display only. Keep UI②'s conversation out of the live messages and date progression.
+export const initialChat: readonly { sp: Role | "day"; body: string }[] = [
+  { sp: "day", body: "1日目" },
+  { sp: "male", body: "休日はどんなことをして過ごすことが多いですか？" },
+  { sp: "female", body: "映画を見たり、カフェに行ったりすることが多いです！" },
+  { sp: "male", body: "僕も映画よく見ます！最近何か見ましたか？" },
+  { sp: "female", body: "最近は「ラストマイル」を見ました！結構面白かったです。" },
+  { sp: "male", body: "それ気になってました！どんなジャンルの映画が好きなんですか？" },
+  { sp: "female", body: "ヒューマンドラマとかミステリーが好きです。" },
+  { sp: "male", body: "僕もそのあたりよく見ます。おすすめがあったら教えてください！" },
+  { sp: "female", body: "ぜひ！私もおすすめ知りたいです！" },
+  { sp: "day", body: "2日目" },
+];
+
 export type Msg = { id: string; side: Side; body: string; at: number };
 export type Proposal = {
   id: number;

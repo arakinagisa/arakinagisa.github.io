@@ -1,7 +1,11 @@
 // Node 24+. No database connection.
 import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
 import {adapt} from '../ui3-source/src/quickDateAdapter.ts';
-import {START_TIMES,upcomingDates,FIXED_DATES} from '../ui3-source/src/experiment.ts';
+import {initialChat,START_TIMES,upcomingDates,FIXED_DATES} from '../ui3-source/src/experiment.ts';
+const ui2Script = readFileSync(new URL('../migrations/ui2_history.sql',import.meta.url),'utf8').split('$json$')[1];
+assert.deepEqual(initialChat,JSON.parse(ui2Script).history);
+assert.equal(initialChat.filter(entry=>entry.sp!=='day').length,8);
 const dates=upcomingDates(new Date(2026,11,31));
 assert.equal(dates.length,14);
 assert.equal(dates[0],'2027-01-01');
