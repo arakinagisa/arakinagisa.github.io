@@ -205,9 +205,9 @@ type Item =
   | { k: "day"; at: number }
   | { k: "notice"; at: number };
 
-export function ChatScreen({ state, me, nowMs, actions, notes, exitNote }: {
+export function ChatScreen({ state, me, nowMs, actions, notes, exitNote, advance }: {
   state: ServerState; me: Side; nowMs: () => number; actions: Actions;
-  notes?: ReactNode; exitNote?: ReactNode;
+  notes?: ReactNode; exitNote?: ReactNode; advance?: ReactNode;
 }) {
   const myRole: Role = me === "participant" ? state.participantGender : state.participantGender === "male" ? "female" : "male";
   const partnerRole: Role = myRole === "male" ? "female" : "male";
@@ -396,6 +396,7 @@ export function ChatScreen({ state, me, nowMs, actions, notes, exitNote }: {
         {endedEarly && <div className="system-message"><span>体験は終了しました。実験者の指示に従ってください。</span></div>}
       </div>
 
+      {advance}
       <form className="composer" onSubmit={send}>
         <textarea
           value={draft}

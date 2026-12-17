@@ -106,8 +106,8 @@ export function pendingReplyId(messages: Msg[], me: Side, role: Role) {
 // 実験用の架空の日時（日本時間）。滞在時間は送信した誘い文から取得。
 export const DEMO_START = "2026-12-20T13:00";
 
-// 固定会話と同様に表示専用。送信済みの返信時刻を基準に両画面で再生する。
-export function scheduleDialogue(messages: (Pick<Msg, "body" | "side"> & {sentAt: number})[]): Msg[] {
+// 表示用の文面。表示時刻は研究者のクリックによるイベントから取得する。
+export function scheduleDialogue(messages: Pick<Msg, "body" | "side">[]): Omit<Msg,"at">[] {
   const index = invitationIndex(messages);
   if (index < 0) return [];
   const sender = messages[index].side;
@@ -126,21 +126,45 @@ export function scheduleDialogue(messages: (Pick<Msg, "body" | "side"> & {sentAt
     id: "schedule-" + i,
     side: i % 2 ? reply.side : sender,
     body,
-    at: reply.sentAt + 6000 * (i + 1),
   }));
 }
 
-export const DAY_DELAY = 30_000;
-export const NOTIFY_DELAY = 30_000;
-export function meetingDialogue(dayAt: number, participantGender: Role): Msg[] {
+export function meetingDialogue(participantGender: Role): Omit<Msg,"at">[] {
   const male: Side = participantGender === "male" ? "participant" : "researcher";
   const female: Side = male === "participant" ? "researcher" : "participant";
   return ([
     {side: male, body: "到着しました！今日はどんな服装ですか？"},
     {side: female, body: "白いコートを着ています。お店の入口にいます！"},
     {side: male, body: "見つけました！"},
-  ] satisfies Pick<Msg, "side" | "body">[]).map<Msg>(({body, side}, i) => ({
+  ] satisfies Pick<Msg, "side" | "body">[]).map(({body, side}, i) => ({
     id: "meeting-" + i, body, side,
-    at: dayAt + i * 6000,
   }));
+}
+
+type Cue = { action: "day" | "step" | "notify"; label: string };
+type DialogueEvent = { action: string; at: number; plan: {phase: string} };
+
+export function scriptedChat(messages: Pick<Msg,"body"|"side">[], gender: Role,
+  history: DialogueEvent[], phase?: string) {
+  const schedule = scheduleDialogue(messages);
+  const meeting = meetingDialogue(gender);
+  const day = history.find(e => e.action === "day");
+  const steps = (stage: string) => history.filter(e => e.action === "step" && e.plan.phase === stage).map(e => e.at);
+  const before = steps("suggested");
+  const after = day ? [day.at, ...steps("day")] : [];
+  const lines = [
+    ...schedule.slice(0, before.length).map((m,i) => ({...m, at:before[i]})),
+    ...meeting.slice(0, after.length).map((m,i) => ({...m, at:after[i]})),
+  ];
+  let next: Cue | undefined;
+  if (phase === "suggested" && schedule.length) {
+    next = before.length < schedule.length
+      ? {action:"step", label:`日程調整（${before.length + 1}/${schedule.length}）`}
+      : {action:"day", label:"デート当日へ（待ち合わせ 1/3）"};
+  } else if (phase === "day" && day) {
+    next = after.length < meeting.length
+      ? {action:"step", label:`待ち合わせ（${after.length + 1}/${meeting.length}）`}
+      : {action:"notify", label:"終了通知を表示"};
+  }
+  return { lines, next };
 }

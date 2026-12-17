@@ -9,6 +9,7 @@ export type Action =
   | "read"
   | "invite"
   | "chat"
+  | "step"
   | "day"
   | "notify"
   | "finish"

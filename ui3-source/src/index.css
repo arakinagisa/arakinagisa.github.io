@@ -1311,3 +1311,12 @@
 .cafe-preview small { display: block; color: #55665d; }
 .cafe .qd-primary { width: 100%; border-radius: 10px; }
 .cafe .qd-suggest-title, .cafe-preview { text-wrap: balance; }
+
+.qd-next {
+  display:flex; flex:none; align-items:center; justify-content:center; flex-wrap:wrap;
+  min-height:44px; padding:8px 12px; gap:2px 12px; line-height:1.5;
+  font-size:13px; color:#295844; background:#e8f4ed; border-top:1px solid #cae1d2;
+}
+.qd-next strong {font-weight:650}
+.qd-next:disabled {opacity:.7}
+.phone:has(.qd-next:enabled) .message-list {cursor:pointer}

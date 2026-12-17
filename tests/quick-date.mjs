@@ -81,16 +81,39 @@ for (const hours of [1,2]) {
   const lines = scheduleDialogue([invite,reply,reply]);
   assert.deepEqual(lines.map(m=>m.side),['researcher','participant','researcher','participant']);
   assert.ok(lines[1].body.includes(hours===1?'14:00':'15:00'));
-  assert.equal(lines[0].at,6200);
+  assert.equal('at' in lines[0],false);
 }
 
-import {meetingDialogue,NOTIFY_DELAY,DAY_DELAY} from '../ui3-source/src/experiment.ts';
+import {meetingDialogue,scriptedChat} from '../ui3-source/src/experiment.ts';
 for (const role of ['female','male']) {
-  assert.equal(DAY_DELAY,30000);
-  const lines = meetingDialogue(1000,role);
-  assert.deepEqual(lines.map(m=>m.at),[1000,7000,13000]);
+  const lines = meetingDialogue(role);
   assert.equal(lines[0].side,role==='male'?'participant':'researcher');
   assert.notEqual(lines[0].side,lines[1].side);
   assert.equal(lines[2].body,'見つけました！');
-  assert.equal(lines[2].at+NOTIFY_DELAY,43000);
+  const sender=lines[0].side;
+  const receiver=lines[1].side;
+  for (const hours of [1,2]) {
+    const invite={side:sender,body:invitation(hours)};
+    assert.equal(scriptedChat([invite],role,[],'suggested').next,undefined);
+    assert.equal(scriptedChat([invite,{side:receiver,body:'保留します'}],role,[],'suggested').next,undefined);
+    const messages=[invite,{side:receiver,body:'いいですよ'}];
+    const events=[];
+    let phase='suggested';
+    for (const action of ['step','step','step','step','day','step','step','notify']) {
+      const {next,lines}=scriptedChat(messages,role,events,phase);
+      assert.equal(next.action,action);
+      assert.equal(lines.length,events.length);
+      assert.deepEqual(lines.map(m=>m.at),events.map(e=>e.at));
+      if (action==='day') phase='day';
+      if (action==='notify') phase='notified';
+      events.push({action,at:1000+events.length*120000,plan:{phase}});
+    }
+    const final=scriptedChat(messages,role,events,phase);
+    assert.equal(final.next,undefined);
+    assert.equal(final.lines.length,7);
+    assert.equal(final.lines[6].body,'見つけました！');
+    assert.ok(final.lines[1].body.includes(hours===1?'14:00':'15:00'));
+    assert.deepEqual(scriptedChat(messages,role,events,'completed'),final);
+  }
 }
+console.log('One scripted message per click, day transition, restore and notification passed.');

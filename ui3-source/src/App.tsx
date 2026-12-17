@@ -11,7 +11,8 @@ import {
   request,
   type Action,
 } from "./quickDateApi";
-import { ROOMS, pidOf, scheduleDialogue, meetingDialogue, NOTIFY_DELAY, DEMO_START, DAY_DELAY } from "./experiment";
+import { ROOMS, pidOf, scriptedChat, DEMO_START } from "./experiment";
+import { ClickAdvance } from "./ClickAdvance";
 import { prepareChime, playChime } from "./chime";
 import "./index.css";
 import "./survey.css";
@@ -37,6 +38,10 @@ function App() {
   const writes = useRef(0);
   const phase = s?.plan?.phase;
   const epoch = s?.epoch;
+  // A reload loses the previous AudioContext. Restore it where autoplay is
+  // permitted; the pointer/keyboard listeners above still handle blocked audio.
+  const inDialogue = !!s?.messages?.length && (phase === "suggested" || phase === "day");
+  useEffect(() => { if (inDialogue) prepareChime(); }, [inDialogue]);
   async function run(action: Action, data?: object, version?: number) {
     const write = action !== "read";
     if (write) {
@@ -121,42 +126,15 @@ function App() {
     }, 500);
     return () => clearInterval(id);
   }, [epoch, phase, s?.plan?.seen]);
-  const dialogue = scheduleDialogue(s?.messages ?? []);
-  const [, refresh] = useState(0);
-  const now = Date.now() + offset.current;
-  const dayAt = s?.history?.find(e => e.action === "day")?.at;
-  const meeting = s && dayAt ? meetingDialogue(dayAt, s.participantGender) : [];
-  const timeline = phase === "suggested" ? dialogue : phase === "day" ? meeting : [];
-  const next = timeline.find(m => m.at > now)?.at;
-  const last = timeline[timeline.length - 1];
-  const deadline = last ? last.at + (phase === "day" ? NOTIFY_DELAY : DAY_DELAY) : undefined;
-  // Both transitions follow the shared server timeline, including after a reload.
-  useEffect(() => {
-    if (s?.side !== "researcher" || !deadline) return;
-    let cancelled = false;
-    async function advance() {
-      const current = ref.current;
-      if (cancelled || !current || current.epoch !== epoch || current.plan?.phase !== phase) return;
-      const ok = phase === "day" ? await run("notify")
-        : await run("day", { start: DEMO_START, count: current.messages.length });
-      if (!ok && !cancelled) timer = window.setTimeout(advance, 2000);
-    }
-    let timer = window.setTimeout(advance, Math.max(0, deadline - Date.now() - offset.current));
-    return () => { cancelled = true; window.clearTimeout(timer); };
-  }, [deadline, epoch, phase, s?.side]);
-  useEffect(() => {
-    if (!next) return;
-    const timer = window.setTimeout(() => refresh(n => n + 1), Math.max(0, next - Date.now() - offset.current) + 10);
-    return () => clearTimeout(timer);
-  }, [next, epoch]);
   if (!s?.ready)
     return <main className="app-shell">{error || "接続を待っています…"}</main>;
   if (sync && phase === "completed" && waitingEpoch === s.epoch)
     return <Survey key={epoch} room={room} epoch={s.epoch} gender={s.participantGender} reviewOnly />;
+  const {lines, next} = scriptedChat(s.messages, s.participantGender, s.history ?? [], phase);
   const controls = s.side === "researcher" && (
     <ResearcherControls
       key={epoch}
-      playing={phase === "suggested" && dialogue.length > 0}
+      playing={!!next}
       messages={s.messages}
       busy={busy}
       phase={phase}
@@ -182,8 +160,19 @@ function App() {
       />
     );
   const state = adapt(s);
-  state.messages.push(...meeting.filter(m => m.at <= now && (!state.endAt || m.at < state.endAt)));
-  state.messages.push(...dialogue.filter(m => m.at <= now && (!state.dayAt || m.at < state.dayAt)));
+  state.messages.push(...lines);
+  const advance = s.side === "researcher" && next && (
+    <ClickAdvance
+      key={epoch}
+      label={next.label}
+      busy={busy}
+      advance={() => {
+        if (writes.current || epoch !== ref.current?.epoch || s.plan?.version !== ref.current?.plan?.version) return;
+        void run(next.action, next.action === "day"
+          ? { start: DEMO_START, count: s.messages.length, mode: "click" } : {});
+      }}
+    />
+  );
   const actions: Actions = {
     send: (body, id) => run("chat", { body, id }),
     invite: (body, id) => run("invite", { body, id }),
@@ -203,6 +192,7 @@ function App() {
           me={s.side}
           nowMs={() => Date.now() + offset.current}
           actions={actions}
+          advance={advance}
           notes={
             error && (
               <button

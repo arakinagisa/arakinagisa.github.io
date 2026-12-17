@@ -68,14 +68,15 @@ export function ResearcherControls({
                 旧版の未確定の予定があります。実験を切り替える際に初期化してください。
               </p>
             )}
-            {phase === "suggested" && (
-              <p>{playing ? "日程調整の会話後、自動で当日に進みます。" : invite?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。"}</p>
+            {playing && <p>パネルを閉じ、チャット画面をクリックして1つずつ進めてください。</p>}
+            {!playing && phase === "suggested" && (
+              <p>{invite?.replied ? "チャットで合意を確認したら進んでください。" : "お誘いと相手の返信を待っています。"}</p>
             )}
             {!playing && (phase === "confirmed" || (phase === "suggested" && invite?.replied)) && <button
               className="rp-primary"
               disabled={busy}
               onClick={async () => {
-                if (await run("day", {start: DEMO_START, count: messages.length})) toggle(false);
+                if (await run("day", {start: DEMO_START, count: messages.length, mode: "click"})) toggle(false);
               }}
             >
               デート当日に進む
