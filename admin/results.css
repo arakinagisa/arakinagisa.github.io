@@ -19,20 +19,13 @@
 .results .legend { margin-top:-4px; }
 .results .primary { padding:11px; }
 .results .primary:disabled { cursor:default; }
-.csv-panel,.csv-download { display:grid; gap:10px; min-width:0; }
+.csv-panel { display:grid; gap:10px; min-width:0; }
 .csv-panel { padding:16px; border:1px solid #cdded4; background:#f5faf7; border-radius:12px; }
 .csv-panel h2 { margin:0; font-size:17px; }
-.csv-panel summary { cursor:pointer; color:#285c45; padding:4px 0; font-weight:600; }
 .csv-options { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
-.csv-options button[aria-pressed=true] { background:#e2f1e9; border-color:#347552; font-weight:600; }
-.csv-download { border-top:1px solid #d5e3da; padding-top:12px; }
-.csv-download summary { font-size:13px; }
-.csv-download .csv-options { margin-top:6px; }
-.csv-list { max-height:280px; overflow:auto; background:white; padding:0 10px; border-radius:8px; }
-.csv-list label { grid-template-columns:minmax(0,1fr) auto; align-items:center; padding:8px 0; font-size:13px; }
-.csv-list label+label { border-top:1px solid #e5eee9; }
-.csv-list small { display:block; color:#496357; font-size:12px; }
-.csv-list select { color:inherit; font:inherit; border:1px solid #c9d8d0; border-radius:6px; background:white; padding:6px; }
+.csv-options button { min-height:44px; overflow-wrap:anywhere; }
+.csv-options button:last-child { grid-column:1/-1; }
+.csv-panel button:disabled { cursor:default; opacity:.55; }
 @media(max-width:480px) {
   .csv-panel { padding:10px; }
   .csv-options { grid-template-columns:1fr; }
@@ -49,7 +42,6 @@
 .management-option .confirm-delete:not(:disabled) { color:white; background:#a02723; border-color:#a02723; }
 .management button:disabled { cursor:default; }
 .management [role=status] { color:#243c30; font-weight:600; }
-.version-select select { border:1px solid #bdd0c5; border-radius:8px; padding:8px; background:white; color:#244e3c; }
 .results th { overflow-wrap:anywhere; }
 @media(max-width:560px) {
   .results table { font-size:12px; line-height:1.45; }

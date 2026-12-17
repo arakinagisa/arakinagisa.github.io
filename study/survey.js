@@ -1,5 +1,5 @@
-import { scale, formFor, titles, packSubmission } from './forms.js?v=61';
-import {createInterview, receiptFor} from './interview.js?v=61';
+import { scale, formFor, titles, packSubmission } from './forms.js?v=62';
+import {createInterview, receiptFor} from './interview.js?v=62';
 
 // All three published UI bundles supply their own React instance and suite navigation.
 export function createSurvey(React, db, tokenKey, nextURL, describeError) {

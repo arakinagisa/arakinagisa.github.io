@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {packSubmission,formFor,unpackRow,packLegacy} from '../study/forms.js';
+import {packSubmission,formFor,unpackRow} from '../study/forms.js';
 import {loadResponses,responseSheets,summary,csvNames} from '../study/responses.js';
-import {records,sameRecords,japanTime,exportFile} from '../study/csv.js';
+import {japanTime,exportFile} from '../study/csv.js';
 
 const blank = ['','','',''];
 const notes = ['テスト, 1','感想\n"追記"','=1+2','🍀'];
@@ -40,45 +40,43 @@ for (let i=1;i<=10;i++) {
     fixture['ui'+ui+'-'+id.toLowerCase()] = [raw];
   }
 }
-const archive=packLegacy(1,Array(7).fill(2),['旧回答']);
-fixture['ui1-p01'].push({...fixture['ui1-p01'][0],epoch:1,Q10:archive.p_comment,
-  ...Object.fromEntries(archive.p_answers.map((v,j)=>['Q'+(j+1),v]))});
+fixture['ui1-p01'].push({epoch:1,Q10:'study-v6.0:',survey_text:'旧回答'});
 const rooms=await load();
-const rows=records(rooms);
-const selection=new Map(rows.map(row=>[row.key,row.id==='P10'?'test':'main']));
-assert.equal(rows.length,30);
-assert.equal(summary(rooms)[0].older,1);
+assert.equal(summary(rooms).filter(c=>c.count===1).length,30);
 assert.equal(summary(rooms).filter(c=>c.interviews).length,9);
 assert.throws(()=>packSubmission(1,Array(7).fill(5),'a'.repeat(4001)));
 assert.equal(packSubmission(2,Array(6).fill(4),'　 ').p_text,'');
 assert.equal(packSubmission(3,Array(7).fill(2),'a'.repeat(4000)).p_text.length,4000);
 const sheets=responseSheets(rooms,japanTime);
 assert.deepEqual(sheets.map(s=>s.rows.length),[10,5,5,10,9]);
-assert.deepEqual(sheets.map(s=>s.columns.length),[13,12,12,15,9]);
+assert.deepEqual(sheets.map(s=>s.columns.length),[12,11,11,14,8]);
 assert.deepEqual(sheets.map(s=>s.name+'.csv'),csvNames);
 assert.deepEqual(sheets[3].rows[0].slice(2,4),[60,'参加者']);
 assert.deepEqual(sheets[3].rows[5].slice(2,4),[120,'研究者']);
 assert.equal(sheets[3].columns[6],'Q3_安心感（共通）');
 assert.deepEqual(sheets[4].rows[0].slice(2,6),blank);
 assert.deepEqual(sheets[4].rows[1].slice(2,6),notes);
-assert.deepEqual(sheets[4].columns,['参加者ID','参加者区分','Q1_リアルタイムチャット補足','Q2_会う意思に応じた誘いの制限補足','Q3_Quick初デート補足','Q4_全体コメント','回答日時（日本時間）','インタビューの版','実施回']);
+assert.deepEqual(sheets[4].columns,['参加者ID','参加者区分','Q1_リアルタイムチャット補足','Q2_会う意思に応じた誘いの制限補足','Q3_Quick初デート補足','Q4_全体コメント','回答日時（日本時間）','実施回']);
 for (const [i,ui] of [1,2,2,3].entries()) {
-  assert.equal(sheets[i].columns.at(-4),'Q'+(ui===2?'7':'8')+'_自由記述');
+  assert.equal(sheets[i].columns.at(-3),'Q'+(ui===2?'7':'8')+'_自由記述');
   for (const row of sheets[i].rows)
-    assert.equal(row.at(-4),fixture['ui'+ui+'-'+row[0].toLowerCase()][0].survey_text);
+    assert.equal(row.at(-3),fixture['ui'+ui+'-'+row[0].toLowerCase()][0].survey_text);
 }
 for(const sheet of sheets) {
-  const {blob}=exportFile(rooms,selection,'main',sheet.name+'.csv');
+  const {blob}=exportFile(rooms,sheet.name+'.csv');
   assert.deepEqual([...new Uint8Array(await blob.arrayBuffer()).slice(0,3)],[239,187,191]);
   const text=await blob.text();
-  assert.ok(!text.includes('P10')&&!text.includes('旧回答'));
+  assert.ok(!text.includes('版')&&!text.includes('旧回答'));
   if(sheet===sheets[4]) {
-    assert.ok(text.includes('"テスト, 1","感想\n""追記""",\'=1+2,🍀,2027/01/01 00:05:00,v6.1,2'));
+    assert.ok(text.includes('"テスト, 1","感想\n""追記""",\'=1+2,🍀,2027/01/01 00:05:00,2'));
   }
 }
-assert.equal((await exportFile(rooms,selection,'test',csvNames[4]).blob.text()).trim().split('\r\n').length,1);
+assert.ok((await exportFile(rooms,csvNames[0]).blob.text()).includes('P10,女性,,,,,,,,,2027/01/01 00:01:00,2'));
+const zip=exportFile(rooms);
+assert.equal(zip.filename,'全回答.zip');
+assert.equal(zip.blob.type,'application/zip');
 fixture['ui3-p10'][0].interview_at='2027-01-01T10:00:00Z';
 const invalid = await load(); assert.throws(()=>responseSheets(invalid),/Incomplete/);
 Object.assign(fixture['ui3-p10'][0],{interview_method:null,interview_answers:blank});
-assert.equal(sameRecords(rows,records(await load())),false);
-console.log('v6.1 survey, interview, 5 CSVs, versions, timing and classification OK');
+assert.equal(summary(await load()).filter(c=>c.interviews===1).length,10);
+console.log('Current survey, interview, five CSVs and ZIP passed.');

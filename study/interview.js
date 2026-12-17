@@ -1,4 +1,4 @@
-import {titles,feedbackPrompts,overallPrompt,surveyVersion,overallFirstVersion,previousVersion} from './forms.js?v=61';
+import {titles,feedbackPrompts,overallPrompt,surveyVersion} from './forms.js?v=62';
 
 // Only opaque random receipts live in the tab, never the participant's text.
 function receiptName(room) { return 'study-review:'+room; }
@@ -12,13 +12,6 @@ export function receiptFor(room,epoch) {
 }
 function keysFor(room) {
   return [1,2,3].map(i=>receiptName('ui'+i+room.slice(3)));
-}
-
-export const methods = {oral:'口頭', text:'テキスト', both:'口頭＋テキスト', skip:'回答しない'};
-export function interviewMethod(oral,skip,texts) {
-  const written = texts.some(text=>text.trim().length>0);
-  if (skip) return oral || written ? null : 'skip';
-  return oral ? written ? 'both' : 'oral' : written ? 'text' : null;
 }
 
 export function createInterview(React,db) {
@@ -35,9 +28,9 @@ export function createInterview(React,db) {
         try {
           const p_receipts=reviewOnly ? [] : keysFor(p_room).map(key=>sessionStorage.getItem(key)?.split(':')[1] ?? null);
           const {data,error}=await db.rpc('exp_interview_review',{p_room,p_epoch,p_key,p_receipts}).abortSignal(controller.signal);
-          if (error || !data || !(data.version===previousVersion ||
-            ([surveyVersion,overallFirstVersion].includes(data.version) && Array.isArray(data.feedback) && data.feedback.length===3 &&
-              data.feedback.every(t=>t===null || typeof t==='string')))) throw new Error('Review unavailable');
+          if (error || !data || data.version!==surveyVersion || !Array.isArray(data.feedback) ||
+              data.feedback.length!==3 || !data.feedback.every(t=>t===null || typeof t==='string'))
+            throw new Error('Review unavailable');
           if (active) setReview(data);
         } catch {
           if (active) setReview({failed:true});
@@ -78,7 +71,7 @@ export function createInterview(React,db) {
       h('button',{onClick:()=>{setReview(null);setRetry(n=>n+1);}},'再読み込み'));
     const sections=[0,1,2,3].map(ui=>{
       const overall=ui===3;
-      const showOriginal=!overall && review.version!==previousVersion;
+      const showOriginal=!overall;
       const original=review.feedback?.[ui];
       return h('section',{key:ui},
         h('h2',null,'Q'+(ui+1)+'．'+(overall?'3つの機能全体':titles[ui])+'について'),
@@ -86,7 +79,7 @@ export function createInterview(React,db) {
         showOriginal && h('div',{className:'previous-answer'},
           h('strong',null,'先ほどの質問票でのご回答'),
           h('p',null,original===null
-            ? (reviewOnly?'この実施回に対応する新版の回答はありません。':'このタブでは回答を表示できません。回答したタブでご確認ください。')
+            ? (reviewOnly?'この実施回に対応する回答はありません。':'このタブでは回答を表示できません。回答したタブでご確認ください。')
             : original || '記入はありません。')),
         !reviewOnly && h('details',null,
           h('summary',null,h('span',null,showOriginal?'文字で補足する':'文字で回答する'),h('span',null,'記入欄を閉じる')),
