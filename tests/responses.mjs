@@ -1,7 +1,8 @@
+// Regression test for v4.1 downloads. See v5.mjs for the current format.
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
 import {loadResponses, responseSheets, summary} from '../study/responses.js';
-import {packSubmission, formFor} from '../study/forms.js';
+import {packLegacy as packSubmission, legacyForm as formFor} from '../study/forms.js';
 import {workbook} from '../study/workbook.js';
 
 function answer(id,ui,role,epoch,ratings,comments) {
@@ -30,7 +31,7 @@ function rpc(name,{p_room}) {
   calls.push([name,p_room]);
   return {abortSignal:async()=>({data:mock[p_room]})};
 }
-const load=()=>loadResponses({rpc},new AbortController().signal);
+const load=()=>loadResponses({rpc},new AbortController().signal,'v4.1');
 const rooms=await load();
 assert.equal(calls.length,30);
 assert.equal(new Set(calls.map(c=>c[1])).size,30);

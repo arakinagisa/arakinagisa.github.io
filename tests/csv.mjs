@@ -1,7 +1,8 @@
+// Regression test for v4.1 downloads. See v5.mjs for the current format.
 import assert from 'node:assert/strict';
 import {writeFileSync} from 'node:fs';
-import {packSubmission,formFor} from '../study/forms.js';
-import {loadResponses, responseSheets, csvNames} from '../study/responses.js';
+import {packLegacy as packSubmission,legacyForm as formFor} from '../study/forms.js';
+import {loadResponses, responseSheets, legacyNames as csvNames} from '../study/responses.js';
 import {csvText, records, sameRecords, japanTime, exportFile} from '../study/csv.js';
 
 const names=['UI①_男女共通.csv','UI②_女性.csv','UI②_男性.csv','UI③_男女共通.csv'];
@@ -25,7 +26,7 @@ const rpc=(name,{p_room})=>{
   assert.equal(name,'exp_suite_questionnaire_export');
   return {abortSignal:async()=>({data:fixture[p_room]??[]})};
 };
-const rooms=await loadResponses({rpc},new AbortController().signal);
+const rooms=await loadResponses({rpc},new AbortController().signal,'v4.1');
 const entries=records(rooms);
 assert.equal(entries.length,12);
 assert.ok(!JSON.stringify(entries).includes(comment));

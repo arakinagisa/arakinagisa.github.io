@@ -1,5 +1,5 @@
 // The chat must be ended on the server before the researcher can release
-// the questionnaire, whether the five-minute timer elapsed or testing ended early.
+// the questionnaire, whether the 150-second timer elapsed or testing ended early.
 export function chatGate(side, epoch, released, send, update) {
   const researcher = side === 'researcher';
   let confirmed = false;
@@ -108,12 +108,12 @@ export function useChatSurvey(React, side, room, state, channel, endChat) {
     type:'button', className: live ? 'live-end' : 'header-end' + (ready ? ' is-ready' : ''),
     disabled: busy || (!live && !ready),
     onClick:() => { setFailed(false); dialog.current?.showModal(); },
-    title:live ? 'テスト用に5分を待たずに終了します' : undefined
+    title:live ? 'テスト用に2分30秒を待たずに終了します' : undefined
   }, stage === 'confirmed' ? '終了済み' : stage === 'sending' ? '送信中…' : '終了');
   const confirmation = side === 'researcher' && (live || ready) &&
     h('dialog', {key:state.epoch + (live ? ':chat' : ':survey'), ref:dialog, className:'invite-card confirm-card chat-end-dialog',
       'aria-labelledby':'finish-title', onCancel:event => { if (busy) event.preventDefault(); }},
-      h('h2', {id:'finish-title'}, live ? '5分を待たずに終了しますか？' : '体験を終了しますか？'),
+      h('h2', {id:'finish-title'}, live ? '2分30秒を待たずに終了しますか？' : '体験を終了しますか？'),
       h('p', null, live ? 'チャットのみ終了します。質問票に進むときは、画面右上の「終了」を押してください。'
         : '終了すると、参加者の画面に質問票が表示されます。'),
       live && failed && h('p', {role:'alert'}, '終了を確認できませんでした。もう一度お試しください。'),

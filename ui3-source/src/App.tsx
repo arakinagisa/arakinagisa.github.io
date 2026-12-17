@@ -12,12 +12,22 @@ import {
   type Action,
 } from "./quickDateApi";
 import { ROOMS, pidOf, scheduleDialogue, meetingDialogue, NOTIFY_DELAY, DEMO_START, DAY_DELAY } from "./experiment";
+import { prepareChime, playChime } from "./chime";
 import "./index.css";
 import "./survey.css";
 
 function App() {
   useSuiteWatch(sync ? pidOf(room) : null, 3);
   const [s, set] = useState<Snapshot | null>(null);
+  const [waitingEpoch, waitForInterview] = useState<number | null>(null);
+  useEffect(() => {
+    document.addEventListener("pointerup", prepareChime);
+    document.addEventListener("keydown", prepareChime);
+    return () => {
+      document.removeEventListener("pointerup", prepareChime);
+      document.removeEventListener("keydown", prepareChime);
+    };
+  }, []);
   const [error, warn] = useState("");
   const [busy, lock] = useState(false);
   const ref = useRef<Snapshot | null>(null);
@@ -88,14 +98,16 @@ function App() {
   useEffect(() => {
     if (!sync || phase !== "completed") return;
     let active = true;
-    const id = setInterval(async () => {
-      const { data } = await db.rpc<{ epoch: number }[]>(
-        "exp_suite_questionnaire_export",
-        { p_room: room },
-      );
-      if (active && data?.some((x) => Number(x.epoch) === epoch))
-        location.replace("/admin/?results=" + pidOf(room));
-    }, 2000);
+    async function checkProgress() {
+      const {data, error} = await db.rpc<string>("exp_interview_status", {
+        p_room: room, p_epoch: epoch, p_key: null
+      });
+      if (!active || error) return;
+      if (data === "interview") waitForInterview(epoch!);
+      if (data === "completed") location.replace("/admin/?results=" + pidOf(room));
+    }
+    void checkProgress();
+    const id = setInterval(checkProgress, 2000);
     return () => {
       active = false;
       clearInterval(id);
@@ -139,6 +151,13 @@ function App() {
   }, [next, epoch]);
   if (!s?.ready)
     return <main className="app-shell">{error || "接続を待っています…"}</main>;
+  if (sync && phase === "completed" && waitingEpoch === s.epoch)
+    return <main className="suite-survey" role="status">
+      <h1>インタビュー中</h1>
+      <p>参加者ID　{pidOf(room)}　{s.participantGender === "male" ? "男性" : "女性"}</p>
+      <p>参加者の回答送信を待っています。送信が完了すると、自動的に回答状況画面に移動します。</p>
+      {error && <p role="alert">{error}</p>}
+    </main>;
   const controls = s.side === "researcher" && (
     <ResearcherControls
       key={epoch}
@@ -174,7 +193,10 @@ function App() {
     send: (body, id) => run("chat", { body, id }),
     invite: (body, id) => run("invite", { body, id }),
     track: (event) => {
-      if (event === "notification_shown") shown.current = s.epoch;
+      if (event === "notification_shown") {
+        shown.current = s.epoch;
+        playChime([room, s.epoch, s.side, state.endAt].join(":"));
+      }
     },
   };
   return (

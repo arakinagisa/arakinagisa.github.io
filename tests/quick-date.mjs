@@ -81,16 +81,16 @@ for (const hours of [1,2]) {
   const lines = scheduleDialogue([invite,reply,reply]);
   assert.deepEqual(lines.map(m=>m.side),['researcher','participant','researcher','participant']);
   assert.ok(lines[1].body.includes(hours===1?'14:00':'15:00'));
-  assert.equal(lines[0].at,1800);
+  assert.equal(lines[0].at,6200);
 }
 
 import {meetingDialogue,NOTIFY_DELAY,DAY_DELAY} from '../ui3-source/src/experiment.ts';
 for (const role of ['female','male']) {
-  assert.equal(DAY_DELAY,10000);
+  assert.equal(DAY_DELAY,30000);
   const lines = meetingDialogue(1000,role);
-  assert.deepEqual(lines.map(m=>m.at),[1000,3000,5000]);
+  assert.deepEqual(lines.map(m=>m.at),[1000,7000,13000]);
   assert.equal(lines[0].side,role==='male'?'participant':'researcher');
   assert.notEqual(lines[0].side,lines[1].side);
   assert.equal(lines[2].body,'見つけました！');
-  assert.equal(lines[2].at+NOTIFY_DELAY,15000);
+  assert.equal(lines[2].at+NOTIFY_DELAY,43000);
 }

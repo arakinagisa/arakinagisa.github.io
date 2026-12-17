@@ -1,22 +1,34 @@
-import { scale, formFor, commentLimit, packSubmission } from './forms.js?v=41';
+import { scale, formFor, titles, packSubmission } from './forms.js?v=50';
+import {createInterview} from './interview.js?v=50';
 
 // All three published UI bundles supply their own React instance and suite navigation.
 export function createSurvey(React, db, tokenKey, nextURL, describeError) {
   const h = React.createElement;
+  const Interview = createInterview(React, db);
   const numbers = ['①', '②', '③'];
   return function Survey({ room, epoch, accessKey, gender }) {
     const ui = Number(room[2]);
     const participant = room.slice(-3).toUpperCase();
-    const [sent, setSent] = React.useState(false);
+    const [stage, setStage] = React.useState('loading');
+    const sent = stage === 'submitted';
     const [busy, setBusy] = React.useState(false);
     const [error, setError] = React.useState('');
     const [choices, setChoices] = React.useState({});
     const params = { p_room: room, p_key: accessKey, p_epoch: epoch };
     React.useEffect(() => {
       let active = true;
-      db.rpc('exp_suite_questionnaire_state', params).then(({data}) => {
-        if (active && data === true) setSent(true);
-      });
+      async function check() {
+        try {
+          const {data,error} = await db.rpc(ui===3 ? 'exp_interview_status' : 'exp_suite_questionnaire_state', params);
+          if (!active) return;
+          if (error || (ui===3 ? !['survey','interview','completed'].includes(data) : typeof data!=='boolean'))
+            throw new Error('status');
+          setStage(ui===3 ? data : data ? 'submitted' : 'survey');
+        } catch {
+          if (active) setStage('failed');
+        }
+      }
+      check();
       return () => { active = false; };
     }, [room, accessKey, epoch]);
 
@@ -30,23 +42,25 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
 
     if (ui === 2 && gender !== 'male' && gender !== 'female')
       return h('main', {className: 'suite-survey', role: 'alert'}, '質問票の区分を確認できません。研究者にお知らせください。');
-    const {ratings, comments} = formFor(ui, gender);
-    // An explicit "未回答" is an empty string. A missing choice is undefined.
+    if (stage==='loading') return h('main',{className:'suite-survey',role:'status'},'送信状況を確認しています…');
+    if (stage==='failed') return h('main',{className:'suite-survey',role:'alert'},
+      '送信状況を確認できませんでした。',h('button',{onClick:()=>location.reload()},'再読み込み'));
+    if (stage==='interview') return h(Interview,{params, onDone:()=>setStage('completed')});
+    if (stage==='completed') return h('main',{className:'suite-survey',role:'status'},
+      h('h1',null,'実験終了'), h('p',null,'これで3つの体験とインタビューは終了です。ご協力ありがとうございました。'));
+    const {ratings} = formFor(ui, gender);
+    // An explicit "回答しない" is an empty string. A missing choice is undefined.
     const missing = ratings.flatMap((_, i) => choices[i] === undefined ? [i + 1] : []);
     async function submit(event) {
       event.preventDefault();
       if (busy || missing.length) return;
-      const data = new FormData(event.currentTarget);
       setBusy(true);
       setError('');
       try {
-        const answers = packSubmission(ui,
-          ratings.map((_, i) => choices[i]),
-          comments.map((_, i) => data.get(i === 0 ? 'comment' : 'overall'))
-        );
+        const answers = packSubmission(ui, ratings.map((_,i)=>choices[i]));
         const {error} = await db.rpc('exp_suite_questionnaire_submit', {...params, ...answers});
         if (error) throw error;
-        setSent(true);
+        setStage(ui===3 ? 'interview' : 'submitted');
         window.scrollTo(0, 0);
       } catch {
         setError('回答を送信できませんでした。通信状況を確認して、もう一度お試しください。');
@@ -73,19 +87,18 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
     }
 
     return h('main', {className: 'suite-survey'},
-      h('h1', null, 'UI' + numbers[ui - 1] + 'の質問票'),
+      h('h1', null, 'UI' + numbers[ui - 1] + '：' + titles[ui-1] + 'について'),
       sent ? h(React.Fragment, null,
         h('p', null, '回答を送信しました。'),
-        ui === 3 ? h('p', null, 'これで3つの体験は終了です。ご協力ありがとうございました。')
-          : error ? h('button', {type:'button', onClick: advance, disabled: busy}, '次の体験への移動を再試行する')
+        error ? h('button', {type:'button', onClick: advance, disabled: busy}, '次の体験への移動を再試行する')
           : h('p', {role:'status'}, 'UI' + numbers[ui] + 'の体験に移動しています…')
       ) : h('form', {onSubmit: submit},
         h('p', null, 'ご自身がマッチングアプリを使う場面を想像しながら、感じたままにお答えください。'),
-        h('p', null, '各質問について、最も近いものを1つお選びください。判断が難しい場合や、答えたくない場合は「未回答」を選べます。'),
+        h('p', null, '各質問について、最も近いものを1つお選びください。判断が難しい場合や、答えたくない場合は「回答しない」を選べます。'),
         ratings.map(([, prompt], i) => h('fieldset', {key: i, disabled: busy},
           h('legend', null, 'Q' + (i + 1) + '　' + prompt),
           h('div', {className: 'suite-scale'},
-            [...scale, '未回答'].map((label, j) => {
+            [...scale, '回答しない'].map((label, j) => {
               const value = j === scale.length ? '' : j + 1;
               return h('label', {key: j},
                 h('input', {type: 'radio', name: 'q' + (i + 1), value, required: true,
@@ -95,11 +108,6 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
                 h('span', null, label));
             })
           )
-        )),
-        comments.map(([, prompt], i) => h('label', {key: i, className: 'suite-comment', style: {marginTop: 16}},
-          'Q' + (ratings.length + i + 1) + '　' + prompt,
-          h('textarea', {name: i === 0 ? 'comment' : 'overall', rows: 4, maxLength: commentLimit(ui),
-            disabled: busy, placeholder: commentLimit(ui).toLocaleString('ja-JP') + '文字以内'})
         )),
         h('p', {role: 'status', style: {marginTop: 16, fontSize: 14}},
           missing.length ? '未選択の設問　' + missing.map(n => 'Q' + n).join('、') : '選択済み　' + ratings.length + ' / ' + ratings.length + '問'),

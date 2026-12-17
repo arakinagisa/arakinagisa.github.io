@@ -41,15 +41,30 @@ const ui3 = [
   intention, meeting
 ];
 
-export function formFor(ui, role) {
+export function legacyForm(ui, role) {
   const ratings = ui === 1 ? ui1 : ui === 3 ? ui3 : ui === 2 ? ui2[role] : null;
   if (!Array.isArray(ratings)) throw new Error('Unknown questionnaire');
   return { ratings, comments: ui === 3 ? [comment, overall] : [comment] };
 }
 
+export const surveyVersion = 'v5.0';
+export const legacyVersion = 'v4.1';
+const marker = 'study-' + surveyVersion + ':';
+export const titles = ['リアルタイムチャット','会う意思に応じた誘いの制限','Quick初デート'];
+export function formFor(ui, role) {
+  const {ratings} = legacyForm(ui, role);
+  return {ratings: ui === 3 ? ratings.filter((_,i)=>i!==2) : ratings, comments: []};
+}
+
+export function packSubmission(ui, ratings) {
+  if (ratings.length !== formFor(ui, 'male').ratings.length)
+    throw new RangeError('Incorrect answer count');
+  return {p_answers:packRatings(ratings), p_comment:marker};
+}
+
 // Preserve the public v4 API for clients that still have the old UI bundle cached.
 export function questions(ui, role = 'male') {
-  const prompts = formFor(ui, role).ratings.map(([, prompt]) => prompt);
+  const prompts = legacyForm(ui, role).ratings.map(([, prompt]) => prompt);
   if (ui === 1) return prompts.slice(0, 5);
   if (ui === 2) return prompts;
   prompts[2] = '合意した終了時刻に双方へ同時に通知が届くことを事前に知っていると、安心感が高まると感じましたか？';
@@ -85,8 +100,7 @@ export function packRatings(values) {
   });
 }
 
-export const surveyVersion = 'v4.1';
-const prefix = 'study-' + surveyVersion + ':';
+const prefix = 'study-' + legacyVersion + ':';
 const counts = { 1: 7, 2: 6, 3: 8 };
 // The existing RPC has one 4000-character comment field. For UI3 use a
 // four-digit UTF-16 length for Q9, then Q9 and Q10, so line breaks, delimiters
@@ -95,7 +109,7 @@ export function commentLimit(ui) {
   const available = 4000 - prefix.length - 1;
   return ui === 3 ? Math.floor((available - 4) / 2) : available;
 }
-export function packSubmission(ui, ratings, comments) {
+export function packLegacy(ui, ratings, comments) {
   if (ratings.length !== counts[ui] || comments.length !== (ui === 3 ? 2 : 1))
     throw new RangeError('Incorrect answer count');
   if (comments.some(text => typeof text !== 'string' || text.length > commentLimit(ui)))
@@ -106,9 +120,9 @@ export function packSubmission(ui, ratings, comments) {
 
 export function unpackRow(row, ui) {
   const text = String(row.Q10 ?? '');
-  const tag = [prefix, 'study-v4:', 'study-v3:', 'study-v2:'].find(p => text.startsWith(p));
+  const tag = [marker, prefix, 'study-v4:', 'study-v3:', 'study-v2:'].find(p => text.startsWith(p));
   if (!tag) return {...row,version:'v1'};
-  const count = tag === prefix ? counts[ui] : tag === 'study-v2:' ? (ui === 3 ? 6 : 5) : ui + 4;
+  const count = tag === marker ? formFor(ui,'male').ratings.length : tag === prefix ? counts[ui] : tag === 'study-v2:' ? (ui === 3 ? 6 : 5) : ui + 4;
   let value = 0;
   for(let i=9;i>=1;i--) value = value * 5 + Number(row['Q'+i]) - 1;
   const result = {...row,version:tag.slice(6,-1)};
@@ -116,6 +130,10 @@ export function unpackRow(row, ui) {
   for(let i=count;i>=1;i--) {
     result['Q'+i] = value % 6 || null;
     value = Math.floor(value/6);
+  }
+  if (tag === marker) {
+    if (value !== 0 || text !== marker) throw new Error('Invalid v5 response');
+    return result;
   }
   if (tag !== prefix) {
     result['Q'+(count+1)] = text.slice(tag.length);

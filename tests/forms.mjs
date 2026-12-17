@@ -1,7 +1,8 @@
+// Regression test for v4.1 downloads. See v5.mjs for the current format.
 import assert from 'node:assert/strict';
 import {questions, packRatings, packComment, unpackRow} from '../study/forms.js';
 const keys=Array.from({length:10},(_,i)=>'Q'+(i+1));
-import {formFor,scale,packSubmission,commentLimit,surveyVersion} from '../study/forms.js';
+import {legacyForm as formFor,scale,packLegacy as packSubmission,commentLimit,legacyVersion as surveyVersion} from '../study/forms.js';
 assert.deepEqual(scale,['全くそう思わない','あまりそう思わない','どちらともいえない','ややそう思う','非常にそう思う']);
 function current(ui, ratings, comments) {
   const {p_answers,p_comment}=packSubmission(ui, ratings, comments);

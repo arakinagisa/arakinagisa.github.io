@@ -1,6 +1,6 @@
-import { useEffect as e, useRef as t, useState as n } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-cards1";
-import { Survey as r, db as i, mount as a, useSuiteWatch as o } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-cards1";
-import { Fragment as s, jsx as c, jsxs as l } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge41-cards1";
+import { useEffect as e, useRef as t, useState as n } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge50";
+import { Survey as r, db as i, mount as a, useSuiteWatch as o } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge50";
+import { Fragment as s, jsx as c, jsxs as l } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge50";
 //#region src/experiment.ts
 var u = Array.from({ length: 10 }, (e, t) => `ui3-p${String(t + 1).padStart(2, "0")}`), d = (e) => e.replace("ui3-", "").toUpperCase(), f = Array.from({ length: 23 }, (e, t) => 600 + t * 30);
 f.filter((e) => e < 840), f.filter((e) => e >= 840 && e < 1080), f.filter((e) => e >= 1080);
@@ -52,10 +52,10 @@ function T(e) {
 		id: "schedule-" + t,
 		side: t % 2 ? r.side : n,
 		body: e,
-		at: r.sentAt + 1600 * (t + 1)
+		at: r.sentAt + 6e3 * (t + 1)
 	}));
 }
-var E = 1e4, D = 1e4;
+var E = 3e4, D = 3e4;
 function O(e, t) {
 	let n = t === "male" ? "participant" : "researcher";
 	return [
@@ -75,7 +75,7 @@ function O(e, t) {
 		id: "meeting-" + r,
 		body: t,
 		side: n,
-		at: e + r * 2e3
+		at: e + r * 6e3
 	}));
 }
 var k = {
@@ -442,32 +442,32 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 	let Y = (e) => {
 		let t = q;
 		return t && r.endAt && e >= r.endAt ? h(t.start + t.duration + Math.floor((e - r.endAt) / 6e4)) : t && r.dayAt && e >= r.dayAt ? h(Math.min(t.start + Math.floor((e - r.dayAt) / 6e4), t.start + t.duration - 1)) : y(e);
-	}, te = r.startedAt ?? a(), X = [];
+	}, X = r.startedAt ?? a(), Z = [];
 	if (_) {
-		A.forEach((e, t) => X.push({
+		A.forEach((e, t) => Z.push({
 			k: "fixed",
 			i: t,
 			at: -3 + t
-		})), g && v && !r.proposals.length && !S(r.messages) && X.push({
+		})), g && v && !r.proposals.length && !S(r.messages) && Z.push({
 			k: "suggest",
 			at: 0
-		}), r.dayAt && q && X.push({
+		}), r.dayAt && q && Z.push({
 			k: "day",
 			at: r.dayAt
 		});
 		let e = new Set(r.messages.map((e) => e.id));
-		for (let t of [...r.messages, ...D.filter((t) => !e.has(t.id))]) X.push({
+		for (let t of [...r.messages, ...D.filter((t) => !e.has(t.id))]) Z.push({
 			k: "msg",
 			m: t,
 			at: t.at
 		});
-		r.confirmedAt && q && X.push({
+		r.confirmedAt && q && Z.push({
 			k: "confirm",
 			at: r.confirmedAt
-		}), r.endAt && q && X.push({
+		}), r.endAt && q && Z.push({
 			k: "notice",
 			at: r.endAt
-		}), X.sort((e, t) => e.at - t.at);
+		}), Z.sort((e, t) => e.at - t.at);
 	}
 	e(() => {
 		let e = H.current;
@@ -476,13 +476,13 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 			behavior: "smooth"
 		});
 	}, [
-		X.length,
+		Z.length,
 		r.messages.length,
 		v,
 		r.proposals.map((e) => `${e.pAgreedAt}${e.rAgreedAt}`).join()
 	]);
-	let ne = N(_ && g, () => W("chat_shown", () => o.track("chat_shown"))), re = N(!!r.endAt && !!q, () => W("notice_viewed", () => o.track("notification_shown", { display: "chat" })));
-	async function Z(e) {
+	let Q = N(_ && g, () => W("chat_shown", () => o.track("chat_shown"))), $ = N(!!r.endAt && !!q, () => W("notice_viewed", () => o.track("notification_shown", { display: "chat" })));
+	async function te(e) {
 		e?.preventDefault();
 		let t = T.trim();
 		if (!t || !g || !v) return;
@@ -497,11 +497,11 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 		let s = await o.send(t, n);
 		O((e) => e.filter((e) => e.id !== n)), s || E((e) => e || t);
 	}
-	let Q = r.status === "completed", $ = B && L && !!q && g, ie = _ && !g && !Q;
+	let ne = r.status === "completed", re = B && L && !!q && g, ie = _ && !g && !ne;
 	return /* @__PURE__ */ l(s, { children: [/* @__PURE__ */ l("section", {
 		className: "phone",
 		"aria-label": "チャット画面",
-		inert: $,
+		inert: re,
 		children: [
 			/* @__PURE__ */ c("header", {
 				className: "chat-header",
@@ -538,10 +538,10 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 					}),
 					_ && /* @__PURE__ */ c("div", {
 						className: "day-label",
-						ref: ne,
+						ref: Q,
 						children: "今日"
 					}),
-					X.map((e) => {
+					Z.map((e) => {
 						switch (e.k) {
 							case "fixed": {
 								let t = A[e.i], n = t.role === f;
@@ -555,7 +555,7 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 										children: t.text
 									}), /* @__PURE__ */ c("div", {
 										className: "message-time",
-										children: y(te - t.ago * 6e4)
+										children: y(X - t.ago * 6e4)
 									})] })]
 								}, `f${e.i}`);
 							}
@@ -582,7 +582,7 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 								partnerRole: p
 							}, "confirm");
 							case "day": return q && /* @__PURE__ */ c(I, { p: q }, "day");
-							case "notice": return q && /* @__PURE__ */ c(ee, { refEl: re }, "notice");
+							case "notice": return q && /* @__PURE__ */ c(ee, { refEl: $ }, "notice");
 						}
 					}),
 					ie && /* @__PURE__ */ c("div", {
@@ -593,12 +593,12 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 			}),
 			/* @__PURE__ */ l("form", {
 				className: "composer",
-				onSubmit: Z,
+				onSubmit: te,
 				children: [/* @__PURE__ */ c("textarea", {
 					value: T,
 					onChange: (e) => E(e.target.value),
 					onKeyDown: (e) => {
-						e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229 && (e.preventDefault(), Z());
+						e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode !== 229 && (e.preventDefault(), te());
 					},
 					rows: 1,
 					disabled: !_ || !g || !v,
@@ -650,7 +650,7 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 					]
 				})
 			}),
-			Q && /* @__PURE__ */ c("div", {
+			ne && /* @__PURE__ */ c("div", {
 				className: "qd-finish",
 				children: /* @__PURE__ */ l("div", {
 					className: "qd-finish-card",
@@ -674,7 +674,7 @@ function B({ state: r, me: i, nowMs: a, actions: o, notes: u, exitNote: d }) {
 				})
 			})
 		]
-	}), $ && /* @__PURE__ */ c(z, {})] });
+	}), re && /* @__PURE__ */ c(z, {})] });
 }
 //#endregion
 //#region src/ResearcherControls.tsx
@@ -813,142 +813,211 @@ async function J(e, t, n = {}, r = t?.plan?.version) {
 	return a.data;
 }
 //#endregion
-//#region src/App.tsx
-function Y() {
-	o(q ? d(W) : null, 3);
-	let [a, s] = n(null), [u, f] = n(""), [p, m] = n(!1), h = t(null), g = t(null), _ = t(null), v = t(0), y = t(0), b = a?.plan?.phase, x = a?.epoch;
-	async function S(e, t, n) {
-		let r = e !== "read";
-		r && (y.current++, m(!0));
+//#region src/chime.ts
+var Y;
+function X() {
+	try {
+		Y ??= new AudioContext(), Y.state === "suspended" && Y.resume().catch(() => {});
+	} catch {}
+}
+var Z = "";
+function Q(e) {
+	if (Z !== e) {
+		Z = e;
 		try {
-			let i = await J(e, r ? a : h.current, t, n);
-			if (r && g.current?.send({
+			if (sessionStorage.getItem("quick-chime") === e) return;
+			sessionStorage.setItem("quick-chime", e);
+		} catch {}
+		try {
+			let e = Y;
+			if (!e || e.state !== "running") return;
+			let t = e.currentTime;
+			for (let [n, r, i] of [[
+				659.25,
+				0,
+				.09
+			], [
+				987.77,
+				.11,
+				.065
+			]]) {
+				let a = e.createOscillator(), o = e.createGain(), s = t + r;
+				a.frequency.value = n, o.gain.setValueAtTime(0, s), o.gain.linearRampToValueAtTime(i, s + .018), o.gain.exponentialRampToValueAtTime(1e-4, s + .68), a.connect(o).connect(e.destination), a.start(s), a.stop(s + .7);
+			}
+		} catch {}
+	}
+}
+//#endregion
+//#region src/App.tsx
+function $() {
+	o(q ? d(W) : null, 3);
+	let [a, s] = n(null), [u, f] = n(null);
+	e(() => (document.addEventListener("pointerup", X), document.addEventListener("keydown", X), () => {
+		document.removeEventListener("pointerup", X), document.removeEventListener("keydown", X);
+	}), []);
+	let [p, m] = n(""), [h, g] = n(!1), _ = t(null), v = t(null), y = t(null), b = t(0), x = t(0), S = a?.plan?.phase, C = a?.epoch;
+	async function w(e, t, n) {
+		let r = e !== "read";
+		r && (x.current++, g(!0));
+		try {
+			let i = await J(e, r ? a : _.current, t, n);
+			if (r && v.current?.send({
 				type: "broadcast",
 				event: "sync",
 				payload: {}
-			}), "reset" in i) return S("read"), !0;
-			let o = h.current;
-			return o && (i.epoch < o.epoch || i.epoch === o.epoch && ((i.plan?.version ?? 0) < (o.plan?.version ?? 0) || i.messages.length < o.messages.length)) ? !0 : (v.current = i.now - Date.now(), h.current = i, s(i), f((e) => r || e.startsWith("接続") ? "" : e), !0);
+			}), "reset" in i) return w("read"), !0;
+			let o = _.current;
+			return o && (i.epoch < o.epoch || i.epoch === o.epoch && ((i.plan?.version ?? 0) < (o.plan?.version ?? 0) || i.messages.length < o.messages.length)) ? !0 : (b.current = i.now - Date.now(), _.current = i, s(i), m((e) => r || e.startsWith("接続") ? "" : e), !0);
 		} catch {
-			return f(r ? "操作を反映できませんでした。最新の予定を確認してください。" : "接続を再試行しています…"), r && S("read"), !1;
+			return m(r ? "操作を反映できませんでした。最新の予定を確認してください。" : "接続を再試行しています…"), r && w("read"), !1;
 		} finally {
-			r && !--y.current && m(!1);
+			r && !--x.current && g(!1);
 		}
 	}
 	e(() => {
 		let e = i.channel("quick:" + W);
-		g.current = e;
-		let t = () => void S("read");
+		v.current = e;
+		let t = () => void w("read");
 		e.on("broadcast", { event: "sync" }, t).subscribe(), t();
 		let n = setInterval(t, 3e3);
 		return window.addEventListener("focus", t), () => {
 			clearInterval(n), window.removeEventListener("focus", t), i.removeChannel(e);
 		};
 	}, []), e(() => {
-		if (!q || b !== "completed") return;
-		let e = !0, t = setInterval(async () => {
-			let { data: t } = await i.rpc("exp_suite_questionnaire_export", { p_room: W });
-			e && t?.some((e) => Number(e.epoch) === x) && location.replace("/admin/?results=" + d(W));
-		}, 2e3);
+		if (!q || S !== "completed") return;
+		let e = !0;
+		async function t() {
+			let { data: t, error: n } = await i.rpc("exp_interview_status", {
+				p_room: W,
+				p_epoch: C,
+				p_key: null
+			});
+			!e || n || (t === "interview" && f(C), t === "completed" && location.replace("/admin/?results=" + d(W)));
+		}
+		t();
+		let n = setInterval(t, 2e3);
 		return () => {
-			e = !1, clearInterval(t);
+			e = !1, clearInterval(n);
 		};
-	}, [x, b]), e(() => {
-		if (G || b !== "notified" || a?.plan?.seen) return;
+	}, [C, S]), e(() => {
+		if (G || S !== "notified" || a?.plan?.seen) return;
 		let e = setInterval(() => {
-			!document.hidden && _.current === x && !y.current && S("seen");
+			!document.hidden && y.current === C && !x.current && w("seen");
 		}, 500);
 		return () => clearInterval(e);
 	}, [
-		x,
-		b,
+		C,
+		S,
 		a?.plan?.seen
 	]);
-	let C = T(a?.messages ?? []), [, w] = n(0), k = Date.now() + v.current, A = a?.history?.find((e) => e.action === "day")?.at, j = a && A ? O(A, a.participantGender) : [], M = b === "suggested" ? C : b === "day" ? j : [], N = M.find((e) => e.at > k)?.at, P = M[M.length - 1], F = P ? P.at + (b === "day" ? D : E) : void 0;
+	let k = T(a?.messages ?? []), [, A] = n(0), j = Date.now() + b.current, M = a?.history?.find((e) => e.action === "day")?.at, N = a && M ? O(M, a.participantGender) : [], P = S === "suggested" ? k : S === "day" ? N : [], F = P.find((e) => e.at > j)?.at, I = P[P.length - 1], L = I ? I.at + (S === "day" ? D : E) : void 0;
 	if (e(() => {
-		if (a?.side !== "researcher" || !F) return;
+		if (a?.side !== "researcher" || !L) return;
 		let e = !1;
 		async function t() {
-			let r = h.current;
-			e || !r || r.epoch !== x || r.plan?.phase !== b || !(b === "day" ? await S("notify") : await S("day", {
+			let r = _.current;
+			e || !r || r.epoch !== C || r.plan?.phase !== S || !(S === "day" ? await w("notify") : await w("day", {
 				start: "2026-12-20T13:00",
 				count: r.messages.length
 			})) && !e && (n = window.setTimeout(t, 2e3));
 		}
-		let n = window.setTimeout(t, Math.max(0, F - Date.now() - v.current));
+		let n = window.setTimeout(t, Math.max(0, L - Date.now() - b.current));
 		return () => {
 			e = !0, window.clearTimeout(n);
 		};
 	}, [
-		F,
-		x,
-		b,
+		L,
+		C,
+		S,
 		a?.side
 	]), e(() => {
-		if (!N) return;
-		let e = window.setTimeout(() => w((e) => e + 1), Math.max(0, N - Date.now() - v.current) + 10);
+		if (!F) return;
+		let e = window.setTimeout(() => A((e) => e + 1), Math.max(0, F - Date.now() - b.current) + 10);
 		return () => clearTimeout(e);
-	}, [N, x]), !a?.ready) return /* @__PURE__ */ c("main", {
+	}, [F, C]), !a?.ready) return /* @__PURE__ */ c("main", {
 		className: "app-shell",
-		children: u || "接続を待っています…"
+		children: p || "接続を待っています…"
 	});
-	let I = a.side === "researcher" && /* @__PURE__ */ c(V, {
-		playing: b === "suggested" && C.length > 0,
+	if (q && S === "completed" && u === a.epoch) return /* @__PURE__ */ l("main", {
+		className: "suite-survey",
+		role: "status",
+		children: [
+			/* @__PURE__ */ c("h1", { children: "インタビュー中" }),
+			/* @__PURE__ */ l("p", { children: [
+				"参加者ID　",
+				d(W),
+				"　",
+				a.participantGender === "male" ? "男性" : "女性"
+			] }),
+			/* @__PURE__ */ c("p", { children: "参加者の回答送信を待っています。送信が完了すると、自動的に回答状況画面に移動します。" }),
+			p && /* @__PURE__ */ c("p", {
+				role: "alert",
+				children: p
+			})
+		]
+	});
+	let R = a.side === "researcher" && /* @__PURE__ */ c(V, {
+		playing: S === "suggested" && k.length > 0,
 		messages: a.messages,
-		busy: p,
-		phase: b,
+		busy: h,
+		phase: S,
 		seen: a.plan?.seen,
-		run: S
-	}, x);
+		run: w
+	}, C);
 	if (a.legacy || !a.plan) return /* @__PURE__ */ l("main", {
 		className: "app-shell",
 		children: [
 			"以前の体験が残っています。研究者にお知らせください。",
-			I,
-			u
+			R,
+			p
 		]
 	});
-	if (a.side === "participant" && b === "completed" && K) return /* @__PURE__ */ c(r, {
+	if (a.side === "participant" && S === "completed" && K) return /* @__PURE__ */ c(r, {
 		room: W,
 		epoch: a.epoch,
 		gender: a.participantGender,
 		accessKey: K
-	}, x);
-	let L = H(a);
-	return L.messages.push(...j.filter((e) => e.at <= k && (!L.endAt || e.at < L.endAt))), L.messages.push(...C.filter((e) => e.at <= k && (!L.dayAt || e.at < L.dayAt))), /* @__PURE__ */ l("main", {
+	}, C);
+	let z = H(a);
+	return z.messages.push(...N.filter((e) => e.at <= j && (!z.endAt || e.at < z.endAt))), z.messages.push(...k.filter((e) => e.at <= j && (!z.dayAt || e.at < z.dayAt))), /* @__PURE__ */ l("main", {
 		className: "app-shell",
 		children: [/* @__PURE__ */ c("div", {
 			className: "phone-stage",
 			children: /* @__PURE__ */ c(B, {
-				state: L,
+				state: z,
 				me: a.side,
-				nowMs: () => Date.now() + v.current,
+				nowMs: () => Date.now() + b.current,
 				actions: {
-					send: (e, t) => S("chat", {
+					send: (e, t) => w("chat", {
 						body: e,
 						id: t
 					}),
-					invite: (e, t) => S("invite", {
+					invite: (e, t) => w("invite", {
 						body: e,
 						id: t
 					}),
 					track: (e) => {
-						e === "notification_shown" && (_.current = a.epoch);
+						e === "notification_shown" && (y.current = a.epoch, Q([
+							W,
+							a.epoch,
+							a.side,
+							z.endAt
+						].join(":")));
 					}
 				},
-				notes: u && /* @__PURE__ */ c("button", {
+				notes: p && /* @__PURE__ */ c("button", {
 					role: "alert",
 					className: "conn-note",
-					onClick: () => f(""),
-					children: u
+					onClick: () => m(""),
+					children: p
 				}),
 				exitNote: /* @__PURE__ */ c("p", {
 					className: "qd-finish-note",
 					children: "参加者の画面に質問票が表示されています。"
 				})
-			}, x)
-		}), I]
+			}, C)
+		}), R]
 	});
 }
-a(u.includes(W) && (G || K) ? /* @__PURE__ */ c(Y, {}) : "実験用のリンクから開いてください。");
+a(u.includes(W) && (G || K) ? /* @__PURE__ */ c($, {}) : "実験用のリンクから開いてください。");
 //#endregion

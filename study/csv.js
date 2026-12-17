@@ -1,4 +1,4 @@
-import {responseSheets} from './responses.js?v=csv1';
+import {responseSheets} from './responses.js?v=50';
 import {zip} from './zip.js?v=1';
 
 export const groups = {main:'本実験', test:'テスト'};
@@ -31,13 +31,13 @@ function keyOf({id,ui,role,epoch,date}) {
 
 export function records(rooms) {
   return rooms.flatMap(room => room.rows.map(row => ({
-    key:keyOf(row), id:row.id, ui:row.ui, epoch:row.epoch, time:japanTime(row.date)
+    interviewAt:row.answers.interview_at ?? null, key:keyOf(row), id:row.id, ui:row.ui, epoch:row.epoch, time:japanTime(row.date)
   })));
 }
 
 export function sameRecords(previous, current) {
   return previous.length === current.length &&
-    previous.every((row,i) => row.key === current[i].key);
+    previous.every((row,i) => row.key === current[i].key && row.interviewAt === current[i].interviewAt);
 }
 
 export function exportFile(rooms, selection, group, filename) {
