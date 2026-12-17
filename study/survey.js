@@ -1,5 +1,5 @@
-import { scale, formFor, titles, packSubmission } from './forms.js?v=60';
-import {createInterview, receiptFor} from './interview.js?v=60';
+import { scale, formFor, titles, packSubmission } from './forms.js?v=61';
+import {createInterview, receiptFor} from './interview.js?v=61';
 
 // All three published UI bundles supply their own React instance and suite navigation.
 export function createSurvey(React, db, tokenKey, nextURL, describeError) {
@@ -63,7 +63,7 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
       setError('');
       try {
         const answers = packSubmission(ui, ratings.map((_,i)=>choices[i]), feedback);
-        const {error} = await db.rpc('exp_survey_submit_v6', {...params, ...answers, p_receipt:receiptFor(room,epoch)});
+        const {error} = await db.rpc('exp_survey_submit_v61', {...params, ...answers, p_receipt:receiptFor(room,epoch)});
         if (error) throw error;
         setStage(ui===3 ? 'interview' : 'submitted');
         window.scrollTo(0, 0);
@@ -115,10 +115,10 @@ export function createSurvey(React, db, tokenKey, nextURL, describeError) {
           )
         )),
         h('label',{className:'suite-comment'},
-          'Q'+(ratings.length+1)+'　'+comments[0][1]+'（任意）',
+          'Q'+(ratings.length+1)+'　'+comments[0][1],
           h('span',null,'感想やよかったところ、懸念点などをお聞かせください。'),
           h('textarea',{name:'comment',rows:4,maxLength:4000,disabled:busy,value:feedback,
-            placeholder:'自由にご記入ください。（4,000文字以内）',onChange:e=>setFeedback(e.target.value)})
+            placeholder:'自由にご記入ください。',onChange:e=>setFeedback(e.target.value)})
         ),
         h('p', {role: 'status', style: {marginTop: 16, fontSize: 14}},
           missing.length ? '未選択の設問　' + missing.map(n => 'Q' + n).join('、') : '選択済み　' + ratings.length + ' / ' + ratings.length + '問'),

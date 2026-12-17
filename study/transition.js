@@ -123,9 +123,6 @@ export function useChatSurvey(React, side, room, state, channel, endChat) {
       )
     );
   const note = side === 'participant' ? '質問票が表示されるまで、このままお待ちください。'
-    : stage === 'confirmed' ? '参加者の画面に質問票が表示されました。'
-    : stage === 'sending' ? '参加者の画面に接続しています。両方の画面を開いたままお待ちください。'
-    : ready ? '右上の「終了」を押すと、参加者の画面に質問票が表示されます。'
-    : 'チャットの終了を確認しています…';
+    : null;
   return {gate, button, confirmation, note, opened:side === 'participant' && stage === 'opened'};
 }

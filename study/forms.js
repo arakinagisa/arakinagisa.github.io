@@ -53,10 +53,12 @@ export function legacyForm(ui, role) {
   return { ratings, comments: ui === 3 ? [comment, overall] : [comment] };
 }
 
-export const surveyVersion = 'v6.0';
+export const surveyVersion = 'v6.1';
+export const overallFirstVersion = 'v6.0';
 export const previousVersion = 'v5.0';
 export const legacyVersion = 'v4.1';
 const marker = 'study-' + surveyVersion + ':';
+const overallFirstMarker = 'study-' + overallFirstVersion + ':';
 const previousMarker = 'study-' + previousVersion + ':';
 export const titles = ['リアルタイムチャット','会う意思に応じた誘いの制限','Quick初デート'];
 export function previousForm(ui, role) {
@@ -137,9 +139,10 @@ export function packLegacy(ui, ratings, comments) {
 
 export function unpackRow(row, ui) {
   const text = String(row.Q10 ?? '');
-  const tag = [marker, previousMarker, prefix, 'study-v4:', 'study-v3:', 'study-v2:'].find(p => text.startsWith(p));
+  const tag = [marker, overallFirstMarker, previousMarker, prefix, 'study-v4:', 'study-v3:', 'study-v2:'].find(p => text.startsWith(p));
   if (!tag) return {...row,version:'v1'};
-  const current = tag === marker || tag === previousMarker;
+  const withFeedback = tag === marker || tag === overallFirstMarker;
+  const current = withFeedback || tag === previousMarker;
   const count = current ? formFor(ui,'male').ratings.length : tag === prefix ? counts[ui] : tag === 'study-v2:' ? (ui === 3 ? 6 : 5) : ui + 4;
   let value = 0;
   for(let i=9;i>=1;i--) value = value * 5 + Number(row['Q'+i]) - 1;
@@ -151,7 +154,7 @@ export function unpackRow(row, ui) {
   }
   if (current) {
     if (value !== 0 || text !== tag) throw new Error('Invalid response');
-    if (tag === marker) {
+    if (withFeedback) {
       if (typeof row.survey_text !== 'string') throw new Error('Missing feedback');
       result['Q'+(count+1)] = row.survey_text;
     }

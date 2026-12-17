@@ -1,4 +1,4 @@
-import {titles,feedbackPrompts,overallPrompt,surveyVersion,previousVersion} from './forms.js?v=60';
+import {titles,feedbackPrompts,overallPrompt,surveyVersion,overallFirstVersion,previousVersion} from './forms.js?v=61';
 
 // Only opaque random receipts live in the tab, never the participant's text.
 function receiptName(room) { return 'study-review:'+room; }
@@ -36,7 +36,7 @@ export function createInterview(React,db) {
           const p_receipts=reviewOnly ? [] : keysFor(p_room).map(key=>sessionStorage.getItem(key)?.split(':')[1] ?? null);
           const {data,error}=await db.rpc('exp_interview_review',{p_room,p_epoch,p_key,p_receipts}).abortSignal(controller.signal);
           if (error || !data || !(data.version===previousVersion ||
-            (data.version===surveyVersion && Array.isArray(data.feedback) && data.feedback.length===3 &&
+            ([surveyVersion,overallFirstVersion].includes(data.version) && Array.isArray(data.feedback) && data.feedback.length===3 &&
               data.feedback.every(t=>t===null || typeof t==='string')))) throw new Error('Review unavailable');
           if (active) setReview(data);
         } catch {
@@ -47,27 +47,27 @@ export function createInterview(React,db) {
       return ()=>{active=false;clearTimeout(timer);controller.abort();};
     },[p_room,p_epoch,p_key,reviewOnly,retry]);
     const [texts,setTexts] = React.useState(['','','','']);
-    const [oral,setOral] = React.useState(false);
-    const [skip,setSkip] = React.useState(false);
+    const sending = React.useRef(false);
     const [busy,setBusy] = React.useState(false);
     const [error,setError] = React.useState(false);
     const answers = texts.map(text=>text.trim() ? text : '');
-    const method = interviewMethod(oral,skip,answers);
 
     async function send(e) {
       e.preventDefault();
-      if (!method || busy) return;
+      if (sending.current) return;
+      sending.current=true;
       setBusy(true);
       setError(false);
       try {
-        const {error} = await db.rpc('exp_interview_submit',{
-          ...params,p_oral:oral,p_skip:skip,p_texts:answers
+        const {error} = await db.rpc('exp_interview_submit_v61',{
+          ...params,p_texts:answers
         });
         if (error) throw error;
         try { for (const key of keysFor(p_room)) sessionStorage.removeItem(key); } catch {}
         onDone();
         window.scrollTo(0,0);
       } catch {
+        sending.current=false;
         setBusy(false);
         setError(true);
       }
@@ -76,15 +76,12 @@ export function createInterview(React,db) {
     if (review.failed) return h('main',{className:'suite-survey',role:'alert'},
       '質問票の回答を読み込めませんでした。通信状況を確認して、もう一度お試しください。',
       h('button',{onClick:()=>{setReview(null);setRetry(n=>n+1);}},'再読み込み'));
-    // Keep the original question order when resuming an existing v5 interview.
-    const previous=review.version===previousVersion;
-    const order=previous ? [0,1,2,3] : [3,0,1,2];
-    const sections=order.map((ui,i)=>{
+    const sections=[0,1,2,3].map(ui=>{
       const overall=ui===3;
-      const showOriginal=!overall && !previous;
+      const showOriginal=!overall && review.version!==previousVersion;
       const original=review.feedback?.[ui];
       return h('section',{key:ui},
-        h('h2',null,'Q'+(i+1)+'．'+(overall?'3つの機能全体':titles[ui])+'について'),
+        h('h2',null,'Q'+(ui+1)+'．'+(overall?'3つの機能全体':titles[ui])+'について'),
         h('p',null,overall?overallPrompt:feedbackPrompts[ui]),
         showOriginal && h('div',{className:'previous-answer'},
           h('strong',null,'先ほどの質問票でのご回答'),
@@ -92,10 +89,10 @@ export function createInterview(React,db) {
             ? (reviewOnly?'この実施回に対応する新版の回答はありません。':'このタブでは回答を表示できません。回答したタブでご確認ください。')
             : original || '記入はありません。')),
         !reviewOnly && h('details',null,
-          h('summary',null,h('span',null,showOriginal?'文字で補足する（任意）':'文字で回答する'),h('span',null,'記入欄を閉じる')),
-          h('textarea',{'aria-label':'Q'+(i+1)+(showOriginal?'の補足（任意）':'の文字回答（任意）'),value:texts[i],rows:4,
-            placeholder:showOriginal?'補足したいことがあれば、ご記入ください。（4,000文字以内）':'自由にご記入ください。（任意・4,000文字以内）',
-            maxLength:4000,disabled:busy || skip,onChange:e=>setTexts(texts.map((text,j)=>i===j?e.target.value:text))})
+          h('summary',null,h('span',null,showOriginal?'文字で補足する':'文字で回答する'),h('span',null,'記入欄を閉じる')),
+          h('textarea',{'aria-label':'Q'+(ui+1)+(showOriginal?'の補足':'の文字回答'),value:texts[ui],rows:4,
+            placeholder:showOriginal?'補足したいことがあれば、ご記入ください。':'自由にご記入ください。',
+            maxLength:4000,disabled:busy,onChange:e=>setTexts(texts.map((text,j)=>ui===j?e.target.value:text))})
         )
       );
     });
@@ -107,19 +104,9 @@ export function createInterview(React,db) {
       h('h1',null,'3つの機能を体験してみて'),
       h('form',{onSubmit:send},
         h('p',null,'ここまでご回答いただき、ありがとうございます。'),
-        h('p',null,'研究者の案内に沿って、口頭でお答えください。口頭での回答が難しい場合や補足したい場合は、各質問の記入欄をご利用いただけます。答えたくない質問にはお答えいただかなくても構いません。'),
         sections,
-        h('section',null,
-          h('h2',null,'回答の完了'),
-          h('p',null,'口頭で回答された方は、以下にチェックを入れてください。文字のみで回答された方はそのまま送信できます。'),
-          h('label',null,h('input',{type:'checkbox',checked:oral,disabled:busy || skip,
-            onChange:e=>setOral(e.target.checked)}),'口頭で回答した'),
-          h('label',null,h('input',{type:'checkbox',checked:skip,disabled:busy || oral || answers.some(Boolean),
-            onChange:e=>setSkip(e.target.checked)}),'回答しない'),
-          h('p',{role:'status'},method ? '回答方法　'+methods[method] : '文字を入力するか、いずれかにチェックを入れてください。'),
-          h('button',{type:'submit',disabled:busy || !method},busy?'送信中…':'回答を送信して終了する'),
-          error && h('p',{role:'alert',className:'suite-error'},'送信できませんでした。通信状況を確認して、もう一度お試しください。')
-        )
+        h('button',{type:'submit',disabled:busy},busy?'送信中…':'回答を送信して終了する'),
+        error && h('p',{role:'alert',className:'suite-error'},'送信できませんでした。通信状況を確認して、もう一度お試しください。')
       )
     );
   };

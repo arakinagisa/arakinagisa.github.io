@@ -1,5 +1,5 @@
-import {formFor, previousForm, previousVersion, legacyForm, surveyVersion, legacyVersion, unpackRow} from './forms.js?v=60';
-import {methods, interviewMethod} from './interview.js?v=60';
+import {formFor, previousForm, overallFirstVersion, previousVersion, legacyForm, surveyVersion, legacyVersion, unpackRow} from './forms.js?v=61';
+import {methods, interviewMethod} from './interview.js?v=61';
 
 export const participants = Array.from({length: 10}, (_,i) => 'P' + String(i+1).padStart(2,'0'));
 export const uis = [1, 2, 3];
@@ -46,7 +46,8 @@ function readRoom(data, id, ui, version) {
         const m = row.interview_method;
         timestamp(row.interview_at);
         if (!Array.isArray(texts) || texts.length!==4 || !texts.every(t=>typeof t==='string') ||
-            !Object.hasOwn(methods,m) || interviewMethod(m==='oral'||m==='both',m==='skip',texts)!==m)
+            (version===surveyVersion ? m!==null :
+              m!==null && (!Object.hasOwn(methods,m) || interviewMethod(m==='oral'||m==='both',m==='skip',texts)!==m)))
           throw new Error('Incomplete interview');
       }
     }
@@ -112,14 +113,20 @@ export function responseSheets(rooms, formatDate=excelDate) {
     return {name,columns,widths,rows,ratingCount:ratings.length};
   });
   if (!legacy) {
+    const version = rooms[0].version;
+    const includeMethod = version!==surveyVersion;
+    const prompts = version===overallFirstVersion
+      ? ['Q1_全体コメント','Q2_UI①補足','Q3_UI②補足','Q4_UI③補足']
+      : previous
+        ? ['Q1_リアルタイムチャット','Q2_会う意思に応じた誘いの制限','Q3_Quick初デート','Q4_全体コメント']
+        : ['Q1_リアルタイムチャット補足','Q2_会う意思に応じた誘いの制限補足','Q3_Quick初デート補足','Q4_全体コメント'];
     const rows = rooms.filter(r=>r.ui===3).flatMap(r=>r.rows)
       .filter(r=>r.answers.interview_at!=null)
-      .map(({id,role,answers:a,epoch})=>[id,roles[role],methods[a.interview_method],
+      .map(({id,role,answers:a,epoch})=>[id,roles[role],...(includeMethod?[methods[a.interview_method] ?? '']:[]),
         ...a.interview_answers,formatDate(timestamp(a.interview_at)),a.version,epoch]);
-    sheets.push({name:interviewName,columns:['参加者ID','参加者区分','回答方法',...(previous
-        ? ['Q1_リアルタイムチャット','Q2_会う意思に応じた誘いの制限','Q3_Quick初デート','Q4_全体コメント']
-        : ['Q1_全体コメント','Q2_UI①補足','Q3_UI②補足','Q4_UI③補足']),'回答日時（日本時間）',
-      'インタビューの版','実施回'],rows,widths:[15,16,18,46,46,46,46,26,16,13],ratingCount:0});
+    sheets.push({name:interviewName,columns:['参加者ID','参加者区分',...(includeMethod?['回答方法']:[]),
+      ...prompts,'回答日時（日本時間）','インタビューの版','実施回'],rows,
+      widths:[15,16,...(includeMethod?[18]:[]),46,46,46,46,26,16,13],ratingCount:0});
   }
   return sheets;
 }
