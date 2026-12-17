@@ -1,7 +1,7 @@
-import {participants, uis, loadResponses, summary, csvNames, legacyNames} from './responses.js?v=50';
-import {surveyVersion,legacyVersion} from './forms.js?v=50';
-import {groups, records, sameRecords, exportFile} from './csv.js?v=50';
-import {managementPanel} from './data-management.js?v=50';
+import {participants, uis, loadResponses, summary, csvNames, legacyNames} from './responses.js?v=60';
+import {surveyVersion,previousVersion,legacyVersion} from './forms.js?v=60';
+import {groups, records, sameRecords, exportFile} from './csv.js?v=60';
+import {managementPanel} from './data-management.js?v=60';
 
 function download({filename,blob}) {
   const url = URL.createObjectURL(blob);
@@ -134,6 +134,7 @@ export function exportPanel(React,db) {
       h('label',{className:'version-select'},'質問票の版　',
         h('select',{value:version,disabled:!!busy,onChange:e=>chooseVersion(e.target.value)},
           h('option',{value:surveyVersion},surveyVersion+'（現行）'),
+          h('option',{value:previousVersion},previousVersion+'（旧版）'),
           h('option',{value:legacyVersion},legacyVersion+'（旧版）'))),
       h('div',{className:'results-summary'},
         h('strong',null,updated?'質問票　'+submitted+' / 30':'確認中…'),

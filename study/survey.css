@@ -126,3 +126,24 @@
 .interview input { appearance:auto; width:20px; height:20px; accent-color:#285c45; }
 .interview [role=status] { font-size:14px; color:#486155; }
 .interview button { width:100%; min-height:48px; }
+
+.suite-survey .suite-comment {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 8px;
+  margin: 22px 0;
+  border-top: 1px solid #dce6df;
+  padding-top: 18px;
+}
+.suite-comment span { font-weight:400; font-size:15px; color:#445b50; }
+.suite-survey .suite-comment textarea, .interview textarea {
+  width:100%; min-width:0; box-sizing:border-box; resize:vertical; background:white;
+  color:#23362e; border:1px solid #9bb6a8; border-radius:9px; padding:12px;
+}
+.suite-survey textarea:focus-visible, .interview summary:focus-visible { outline: 2px solid #38799a; outline-offset:2px; }
+.previous-answer {
+  margin:12px 0 4px; padding:12px 16px; border-radius:8px;
+  border-left:3px solid #6e9987; background:#f1f6f3;
+}
+.previous-answer strong {display:block; color:#3f6455; font-size:14px; margin-bottom:4px;}
+.previous-answer p {white-space:pre-wrap; overflow-wrap:anywhere; margin:0;}

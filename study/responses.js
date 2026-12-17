@@ -1,5 +1,5 @@
-import {formFor, legacyForm, surveyVersion, legacyVersion, unpackRow} from './forms.js?v=50';
-import {methods, interviewMethod} from './interview.js?v=50';
+import {formFor, previousForm, previousVersion, legacyForm, surveyVersion, legacyVersion, unpackRow} from './forms.js?v=60';
+import {methods, interviewMethod} from './interview.js?v=60';
 
 export const participants = Array.from({length: 10}, (_,i) => 'P' + String(i+1).padStart(2,'0'));
 export const uis = [1, 2, 3];
@@ -38,7 +38,7 @@ function readRoom(data, id, ui, version) {
         row.epoch == null || row.epoch === '' || !Number.isInteger(epoch) || epoch < 0 ||
         !Array.from({length:9},(_,i)=>raw['Q'+(i+1)]).every(v=>/^[1-5]$/.test(v)))
       throw new Error('Invalid questionnaire');
-    if (ui===3 && version===surveyVersion) {
+    if (ui===3 && version!==legacyVersion) {
       if (![60,120].includes(row.date_minutes) || !Object.hasOwn(actor,row.selected_by))
         throw new Error('Missing duration or sender');
       if (row.interview_at != null) {
@@ -95,8 +95,10 @@ export function responseSheets(rooms, formatDate=excelDate) {
   if (rooms.length !== participants.length * uis.length || rooms.some(r=>!r.rows))
     throw new Error('Incomplete export');
   const legacy = rooms[0].version===legacyVersion;
+  const previous = rooms[0].version===previousVersion;
+  const getForm = legacy ? legacyForm : previous ? previousForm : formFor;
   const sheets = layouts.map(([ui,role,name])=>{
-    const {ratings,comments} = legacy ? legacyForm(ui,role) : formFor(ui,role);
+    const {ratings,comments} = getForm(ui,role);
     const dateFields = !legacy && ui===3;
     const questions = [...ratings,...comments].map(([tag],i)=>'Q'+(i+1)+'_'+tag);
     const columns = ['参加者ID','参加者区分',...(dateFields ? ['滞在時間（分）','時間選択者'] : []),...questions,'回答日時（日本時間）','質問票の版','実施回'];
@@ -114,8 +116,9 @@ export function responseSheets(rooms, formatDate=excelDate) {
       .filter(r=>r.answers.interview_at!=null)
       .map(({id,role,answers:a,epoch})=>[id,roles[role],methods[a.interview_method],
         ...a.interview_answers,formatDate(timestamp(a.interview_at)),a.version,epoch]);
-    sheets.push({name:interviewName,columns:['参加者ID','参加者区分','回答方法','Q1_リアルタイムチャット',
-      'Q2_会う意思に応じた誘いの制限','Q3_Quick初デート','Q4_全体コメント','回答日時（日本時間）',
+    sheets.push({name:interviewName,columns:['参加者ID','参加者区分','回答方法',...(previous
+        ? ['Q1_リアルタイムチャット','Q2_会う意思に応じた誘いの制限','Q3_Quick初デート','Q4_全体コメント']
+        : ['Q1_全体コメント','Q2_UI①補足','Q3_UI②補足','Q4_UI③補足']),'回答日時（日本時間）',
       'インタビューの版','実施回'],rows,widths:[15,16,18,46,46,46,46,26,16,13],ratingCount:0});
   }
   return sheets;

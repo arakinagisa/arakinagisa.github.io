@@ -5,6 +5,12 @@ const reassurance = ['安心感（共通）', '通常のマッチングアプリ
 const intention = ['利用意向（共通）', '実際のマッチングアプリにこの機能があれば、利用したいと思いますか？'];
 const meeting = ['出会い促進（共通）', 'この機能があることで、実際に相手と会う可能性が高まると思いますか？'];
 const comment = ['自由記述', 'この機能の良かった点、気になった点、回答の理由などがあれば、自由にご記入ください。（任意）'];
+export const feedbackPrompts = [
+  'メッセージの入力途中の文字がお互いに見える機能について、どのように感じましたか？',
+  'お互いの会う意思に応じて、デートのお誘いが制限・解除される機能について、どのように感じましたか？',
+  '初デートの時間をあらかじめ1時間または2時間に設定し、終了時刻に双方へ通知が届く機能について、どのように感じましたか？'
+];
+export const overallPrompt = '今回体験した3つの機能を通して感じたことや、改善してほしい点、追加してほしい機能などがありましたら、お聞かせください。';
 const overall = ['全体コメント', '3つの機能を通して感じたことや、その他ご意見があれば、自由にご記入ください。（任意）'];
 
 const ui1 = [
@@ -47,19 +53,30 @@ export function legacyForm(ui, role) {
   return { ratings, comments: ui === 3 ? [comment, overall] : [comment] };
 }
 
-export const surveyVersion = 'v5.0';
+export const surveyVersion = 'v6.0';
+export const previousVersion = 'v5.0';
 export const legacyVersion = 'v4.1';
 const marker = 'study-' + surveyVersion + ':';
+const previousMarker = 'study-' + previousVersion + ':';
 export const titles = ['リアルタイムチャット','会う意思に応じた誘いの制限','Quick初デート'];
-export function formFor(ui, role) {
+export function previousForm(ui, role) {
   const {ratings} = legacyForm(ui, role);
   return {ratings: ui === 3 ? ratings.filter((_,i)=>i!==2) : ratings, comments: []};
 }
 
-export function packSubmission(ui, ratings) {
+export function formFor(ui, role) {
+  return {ratings:previousForm(ui,role).ratings,comments:[['自由記述',feedbackPrompts[ui-1]]]};
+}
+
+export function packSubmission(ui, ratings, text) {
+  if (typeof text!=='string' || text.length>4000) throw new RangeError('Invalid feedback');
+  return {p_answers:packPrevious(ui,ratings).p_answers, p_text:text.trim() ? text : ''};
+}
+
+export function packPrevious(ui, ratings) {
   if (ratings.length !== formFor(ui, 'male').ratings.length)
     throw new RangeError('Incorrect answer count');
-  return {p_answers:packRatings(ratings), p_comment:marker};
+  return {p_answers:packRatings(ratings), p_comment:previousMarker};
 }
 
 // Preserve the public v4 API for clients that still have the old UI bundle cached.
@@ -120,9 +137,10 @@ export function packLegacy(ui, ratings, comments) {
 
 export function unpackRow(row, ui) {
   const text = String(row.Q10 ?? '');
-  const tag = [marker, prefix, 'study-v4:', 'study-v3:', 'study-v2:'].find(p => text.startsWith(p));
+  const tag = [marker, previousMarker, prefix, 'study-v4:', 'study-v3:', 'study-v2:'].find(p => text.startsWith(p));
   if (!tag) return {...row,version:'v1'};
-  const count = tag === marker ? formFor(ui,'male').ratings.length : tag === prefix ? counts[ui] : tag === 'study-v2:' ? (ui === 3 ? 6 : 5) : ui + 4;
+  const current = tag === marker || tag === previousMarker;
+  const count = current ? formFor(ui,'male').ratings.length : tag === prefix ? counts[ui] : tag === 'study-v2:' ? (ui === 3 ? 6 : 5) : ui + 4;
   let value = 0;
   for(let i=9;i>=1;i--) value = value * 5 + Number(row['Q'+i]) - 1;
   const result = {...row,version:tag.slice(6,-1)};
@@ -131,8 +149,12 @@ export function unpackRow(row, ui) {
     result['Q'+i] = value % 6 || null;
     value = Math.floor(value/6);
   }
-  if (tag === marker) {
-    if (value !== 0 || text !== marker) throw new Error('Invalid v5 response');
+  if (current) {
+    if (value !== 0 || text !== tag) throw new Error('Invalid response');
+    if (tag === marker) {
+      if (typeof row.survey_text !== 'string') throw new Error('Missing feedback');
+      result['Q'+(count+1)] = row.survey_text;
+    }
     return result;
   }
   if (tag !== prefix) {

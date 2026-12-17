@@ -1,11 +1,18 @@
-import {titles} from './forms.js?v=50';
+import {titles,feedbackPrompts,overallPrompt,surveyVersion,previousVersion} from './forms.js?v=60';
 
-const prompts = [
-  'メッセージの入力途中の文字がお互いに見える機能について、どのように感じましたか？',
-  'お互いの会う意思に応じて、デートのお誘いが制限・解除される機能について、どのように感じましたか？',
-  '初デートの時間をあらかじめ1時間または2時間に設定し、終了時刻に双方へ通知が届く機能について、どのように感じましたか？',
-  '今回体験した3つの機能を通して感じたことや、改善してほしい点、追加してほしい機能などがありましたら、お聞かせください。'
-];
+// Only opaque random receipts live in the tab, never the participant's text.
+function receiptName(room) { return 'study-review:'+room; }
+export function receiptFor(room,epoch) {
+  const name=receiptName(room);
+  const saved=sessionStorage.getItem(name);
+  if (saved?.startsWith(epoch+':')) return saved.split(':')[1];
+  const code=Array.from(crypto.getRandomValues(new Uint8Array(32)),n=>n.toString(16).padStart(2,'0')).join('');
+  sessionStorage.setItem(name,epoch+':'+code);
+  return code;
+}
+function keysFor(room) {
+  return [1,2,3].map(i=>receiptName('ui'+i+room.slice(3)));
+}
 
 export const methods = {oral:'口頭', text:'テキスト', both:'口頭＋テキスト', skip:'回答しない'};
 export function interviewMethod(oral,skip,texts) {
@@ -16,7 +23,29 @@ export function interviewMethod(oral,skip,texts) {
 
 export function createInterview(React,db) {
   const h = React.createElement;
-  return function Interview({params,onDone}) {
+  return function Interview({params,onDone,reviewOnly=false,gender}) {
+    const [review,setReview]=React.useState(null);
+    const [retry,setRetry]=React.useState(0);
+    const {p_room,p_epoch,p_key}=params;
+    React.useEffect(()=>{
+      let active=true;
+      const controller=new AbortController();
+      const timer=setTimeout(()=>controller.abort(),15000);
+      async function load() {
+        try {
+          const p_receipts=reviewOnly ? [] : keysFor(p_room).map(key=>sessionStorage.getItem(key)?.split(':')[1] ?? null);
+          const {data,error}=await db.rpc('exp_interview_review',{p_room,p_epoch,p_key,p_receipts}).abortSignal(controller.signal);
+          if (error || !data || !(data.version===previousVersion ||
+            (data.version===surveyVersion && Array.isArray(data.feedback) && data.feedback.length===3 &&
+              data.feedback.every(t=>t===null || typeof t==='string')))) throw new Error('Review unavailable');
+          if (active) setReview(data);
+        } catch {
+          if (active) setReview({failed:true});
+        } finally { clearTimeout(timer); }
+      }
+      load();
+      return ()=>{active=false;clearTimeout(timer);controller.abort();};
+    },[p_room,p_epoch,p_key,reviewOnly,retry]);
     const [texts,setTexts] = React.useState(['','','','']);
     const [oral,setOral] = React.useState(false);
     const [skip,setSkip] = React.useState(false);
@@ -35,6 +64,7 @@ export function createInterview(React,db) {
           ...params,p_oral:oral,p_skip:skip,p_texts:answers
         });
         if (error) throw error;
+        try { for (const key of keysFor(p_room)) sessionStorage.removeItem(key); } catch {}
         onDone();
         window.scrollTo(0,0);
       } catch {
@@ -42,22 +72,43 @@ export function createInterview(React,db) {
         setError(true);
       }
     }
+    if (!review) return h('main',{className:'suite-survey',role:'status'},'質問票の回答を確認しています…');
+    if (review.failed) return h('main',{className:'suite-survey',role:'alert'},
+      '質問票の回答を読み込めませんでした。通信状況を確認して、もう一度お試しください。',
+      h('button',{onClick:()=>{setReview(null);setRetry(n=>n+1);}},'再読み込み'));
+    // Keep the original question order when resuming an existing v5 interview.
+    const previous=review.version===previousVersion;
+    const order=previous ? [0,1,2,3] : [3,0,1,2];
+    const sections=order.map((ui,i)=>{
+      const overall=ui===3;
+      const showOriginal=!overall && !previous;
+      const original=review.feedback?.[ui];
+      return h('section',{key:ui},
+        h('h2',null,'Q'+(i+1)+'．'+(overall?'3つの機能全体':titles[ui])+'について'),
+        h('p',null,overall?overallPrompt:feedbackPrompts[ui]),
+        showOriginal && h('div',{className:'previous-answer'},
+          h('strong',null,'先ほどの質問票でのご回答'),
+          h('p',null,original===null
+            ? (reviewOnly?'この実施回に対応する新版の回答はありません。':'このタブでは回答を表示できません。回答したタブでご確認ください。')
+            : original || '記入はありません。')),
+        !reviewOnly && h('details',null,
+          h('summary',null,h('span',null,showOriginal?'文字で補足する（任意）':'文字で回答する'),h('span',null,'記入欄を閉じる')),
+          h('textarea',{'aria-label':'Q'+(i+1)+(showOriginal?'の補足（任意）':'の文字回答（任意）'),value:texts[i],rows:4,
+            placeholder:showOriginal?'補足したいことがあれば、ご記入ください。（4,000文字以内）':'自由にご記入ください。（任意・4,000文字以内）',
+            maxLength:4000,disabled:busy || skip,onChange:e=>setTexts(texts.map((text,j)=>i===j?e.target.value:text))})
+        )
+      );
+    });
+    if (reviewOnly) return h('main',{className:'suite-survey interview'},
+      h('h1',null,'インタビュー中'),
+      h('p',null,'参加者ID　'+p_room.slice(-3).toUpperCase()+'　'+(gender==='male'?'男性':'女性')),
+      h('p',null,'参加者が送信すると、自動で回答状況・CSV出力画面に移動します。'),sections);
     return h('main',{className:'suite-survey interview'},
       h('h1',null,'3つの機能を体験してみて'),
       h('form',{onSubmit:send},
-        h('p',null,'ここまでご回答いただき、ありがとうございます。最後に、今回体験した3つの機能について、ご感想をお聞かせください。'),
+        h('p',null,'ここまでご回答いただき、ありがとうございます。'),
         h('p',null,'研究者の案内に沿って、口頭でお答えください。口頭での回答が難しい場合や補足したい場合は、各質問の記入欄をご利用いただけます。答えたくない質問にはお答えいただかなくても構いません。'),
-        prompts.map((prompt,i)=>h('section',{key:i},
-          h('h2',null,'Q'+(i+1)+'．'+(titles[i]||'3つの機能全体')+'について'),
-          h('p',null,prompt),
-          i<3 && h('p',null,'良かった点や気になった点、そのように感じた理由などをお聞かせください。'),
-          h('details',null,
-            h('summary',null,h('span',null,'文字で回答する'),h('span',null,'記入欄を閉じる')),
-            h('textarea',{'aria-label':'Q'+(i+1)+'の文字回答（任意）',value:texts[i],rows:4,
-              placeholder:'自由にご記入ください。（任意・4,000文字以内）',maxLength:4000,
-              disabled:busy || skip,onChange:e=>setTexts(texts.map((text,j)=>i===j?e.target.value:text))})
-          )
-        )),
+        sections,
         h('section',null,
           h('h2',null,'回答の完了'),
           h('p',null,'口頭で回答された方は、以下にチェックを入れてください。文字のみで回答された方はそのまま送信できます。'),

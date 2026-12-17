@@ -152,12 +152,7 @@ function App() {
   if (!s?.ready)
     return <main className="app-shell">{error || "接続を待っています…"}</main>;
   if (sync && phase === "completed" && waitingEpoch === s.epoch)
-    return <main className="suite-survey" role="status">
-      <h1>インタビュー中</h1>
-      <p>参加者ID　{pidOf(room)}　{s.participantGender === "male" ? "男性" : "女性"}</p>
-      <p>参加者の回答送信を待っています。送信が完了すると、自動的に回答状況画面に移動します。</p>
-      {error && <p role="alert">{error}</p>}
-    </main>;
+    return <Survey key={epoch} room={room} epoch={s.epoch} gender={s.participantGender} reviewOnly />;
   const controls = s.side === "researcher" && (
     <ResearcherControls
       key={epoch}

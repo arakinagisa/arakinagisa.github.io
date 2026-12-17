@@ -1,4 +1,4 @@
-import {responseSheets} from './responses.js?v=50';
+import {responseSheets} from './responses.js?v=60';
 import {zip} from './zip.js?v=1';
 
 export const groups = {main:'本実験', test:'テスト'};

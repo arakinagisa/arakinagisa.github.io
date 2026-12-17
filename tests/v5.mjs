@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {packSubmission,formFor,unpackRow,packLegacy} from '../study/forms.js';
+import {packPrevious as packSubmission,previousForm as formFor,unpackRow,packLegacy} from '../study/forms.js';
 import {interviewMethod} from '../study/interview.js';
 import {loadResponses,responseSheets,summary,csvNames} from '../study/responses.js';
 import {records,sameRecords,japanTime,exportFile} from '../study/csv.js';
@@ -11,7 +11,7 @@ assert.equal(interviewMethod(false,true,notes),null);
 assert.equal(interviewMethod(true,true,blank),null);
 const fixture = {};
 const rpc = (name,{p_room})=>({abortSignal: async()=>({data:fixture[p_room]||[]})});
-const load = ()=>loadResponses({rpc},new AbortController().signal);
+const load = ()=>loadResponses({rpc},new AbortController().signal,'v5.0');
 for (let i=1;i<=10;i++) {
   const id = 'P'+String(i).padStart(2,'0');
   const role = i<=5?'male':'female';

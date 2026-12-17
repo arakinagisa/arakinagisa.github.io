@@ -1,6 +1,6 @@
-import { useEffect as e, useRef as t, useState as n } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge50";
-import { Survey as r, db as i, mount as a, useSuiteWatch as o } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge50";
-import { Fragment as s, jsx as c, jsxs as l } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge50";
+import { useEffect as e, useRef as t, useState as n } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge60";
+import { Survey as r, db as i, mount as a, useSuiteWatch as o } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge60";
+import { Fragment as s, jsx as c, jsxs as l } from "/ui3/assets/index-CGcTZU8Z.js?v=bridge60";
 //#region src/experiment.ts
 var u = Array.from({ length: 10 }, (e, t) => `ui3-p${String(t + 1).padStart(2, "0")}`), d = (e) => e.replace("ui3-", "").toUpperCase(), f = Array.from({ length: 23 }, (e, t) => 600 + t * 30);
 f.filter((e) => e < 840), f.filter((e) => e >= 840 && e < 1080), f.filter((e) => e >= 1080);
@@ -938,24 +938,12 @@ function $() {
 		className: "app-shell",
 		children: p || "接続を待っています…"
 	});
-	if (q && S === "completed" && u === a.epoch) return /* @__PURE__ */ l("main", {
-		className: "suite-survey",
-		role: "status",
-		children: [
-			/* @__PURE__ */ c("h1", { children: "インタビュー中" }),
-			/* @__PURE__ */ l("p", { children: [
-				"参加者ID　",
-				d(W),
-				"　",
-				a.participantGender === "male" ? "男性" : "女性"
-			] }),
-			/* @__PURE__ */ c("p", { children: "参加者の回答送信を待っています。送信が完了すると、自動的に回答状況画面に移動します。" }),
-			p && /* @__PURE__ */ c("p", {
-				role: "alert",
-				children: p
-			})
-		]
-	});
+	if (q && S === "completed" && u === a.epoch) return /* @__PURE__ */ c(r, {
+		room: W,
+		epoch: a.epoch,
+		gender: a.participantGender,
+		reviewOnly: !0
+	}, C);
 	let R = a.side === "researcher" && /* @__PURE__ */ c(V, {
 		playing: S === "suggested" && k.length > 0,
 		messages: a.messages,

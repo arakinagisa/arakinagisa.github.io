@@ -4,7 +4,8 @@ declare module "suite-runtime" {
   export const Survey: import("react").ComponentType<{
     room: string;
     epoch: number;
-    accessKey: string;
+    accessKey?: string;
+    reviewOnly?: boolean;
     gender: string;
   }>;
   interface Channel {

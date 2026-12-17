@@ -6,7 +6,7 @@
 本番用の接続先がビルド済みJSに含まれるため、検証用に各クライアントの接続先と公開キーを切り替えてから動かす。
 研究者の権限判定は既存の exp_is_researcher に従う。
 
-検証用SQL Editorで quick-date.sql 全文を実行し、既存のv4.1環境に migrations/study_v5.sql を一度だけ適用する。PostgreSQL 14以上を想定。
+検証用SQL Editorで quick-date.sql 全文を実行し、既存のv4.1環境に migrations/study_v5.sql、migrations/study_v6.sql の順で一度ずつ適用する。PostgreSQL 14以上を想定。
 新しいRPC quick_date は既存の部屋・参加者トークン・実験回を照合し、部屋単位で同時操作を直列化する。
 quick_date_guard は旧画面からQuickの実験回が終了されることを防ぐUI③専用のトリガー。
 quick_date_export は旧版の操作履歴出力用。研究者だけが指定した部屋の main セッションの操作履歴を取得できる。
@@ -24,12 +24,12 @@ quick_date_export は旧版の操作履歴出力用。研究者だけが指定�
 
 操作ログは既存の exp_ui3v2_events に quick: 接頭辞で保存。quick:day は研究者が確認した合意と模擬日時・時間数、notify・seen・finish は手順と通知表示の確認に使う。
 seen は参加者ページが前面で表示されたことの報告で、読了や両端末の同時表示を保証しない。サーバーの発生時刻と模擬時刻を区別する。
-チャットの chat_type は quick_date。操作履歴とチャットは質問票のCSVには含めない。質問票の版は v5.0。UI①は7問、UI②は男女別に各6問、UI③は7問。共通の安心感はUI①のQ3、UI②女性のQ3・男性のQ4、UI③のQ3。旧UI③のQ3を外し、旧Q4を繰り上げた。UI③の送信時に滞在時間と最初の誘いの送信者区分を保存する。インタビューは同じ回答行に別の送信日時で保存する。研究者は新版の5種類と旧版 v4.1 の4種類を切り替えて出力できる。設問は study/forms.js、インタビューは study/interview.js を参照。
+チャットの chat_type は quick_date。操作履歴とチャットは質問票のCSVには含めない。質問票の版は v6.0。選択式はUI①が7問、UI②は男女別に各6問、UI③が7問。各UIの最後に任意の自由記述を1問ずつ設ける。共通の安心感はUI①のQ3、UI②女性のQ3・男性のQ4、UI③のQ3。旧UI③のQ3を外し、旧Q4を繰り上げた。UI③の送信時に滞在時間と最初の誘いの送信者区分を保存する。インタビューは同じ回答行に別の送信日時で保存する。インタビューは全体の感想、UI①〜③の補足の順。過去の記述は実施回を照合し、インタビューの間のみ研究者または送信時のタブに返す。研究者は新版の5種類と旧版 v5.0 の5種類、v4.1 の4種類を切り替えて出力できる。設問は study/forms.js、インタビューは study/interview.js を参照。
 固定会話・選択・下書きは保存しない。誘いは通常のチャット本文として記録し、定型文と完全一致する最初の送信（手入力を含む）と相手の返信を当日移行の前提にする。「いいですよ」「良いですよ！」などの定型返信で、日程調整の模擬会話を両画面に一度だけ再生する。待ち合わせを含む模擬会話はチャットログやCSVに含めない。定型返信は実験用の進行のきっかけとして扱う。旧版の未確定回は旧版で終了してから切り替える。
 旧研究説明書には操作履歴の明記がない。実参加者のデータ取得前に現行の説明書・同意範囲と保存期間、撤回・削除の手順を確認する。
 ## 開発と再ビルド
 
-Node.js 24 で ui3-source に移動し、初回は npm ci 、変更後は npm run build を実行する。出力先は ui3/quick.js と ui3/quick.css。リポジトリ直下から node tests/v5.mjs、node tests/forms.mjs と node tests/quick-date.mjs を実行する。
+Node.js 24 で ui3-source に移動し、初回は npm ci 、変更後は npm run build を実行する。出力先は ui3/quick.js と ui3/quick.css。リポジトリ直下から node tests/v6.mjs、node tests/v5.mjs、node tests/forms.mjs と node tests/quick-date.mjs を実行する。
 UI③の元のビルド済みファイル index-CGcTZU8Z.js から、既存のReact・Supabaseクライアント・質問票・進行監視を共有する。再ビルド時にこのファイルを消さない。公開URLは /ui3/ のまま。画面確認時は必ず検証用接続先を使う。
 
 ui3-source/src/experiment.ts の DATE_COUNT は日本時間の明日からの日数。FIXED_DATES に YYYY-MM-DD の文字列を並べると指定日だけになる。例として ['2027-02-20'] で1日に固定できる。再ビルド後に新しい回から使用する。候補日は画面で制限し、SQLでは開始時刻10時〜21時の30分刻みと1・2時間を検証する。
