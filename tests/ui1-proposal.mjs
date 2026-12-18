@@ -22,16 +22,28 @@ for (const side of ['participant', 'researcher']) {
 }
 
 for (const [pending, online] of [[false,true],[true,true],[false,false],['failed',true]]) {
-  const handlers = [];
+  const buttons = [];
+  const Icon = () => {};
   const react = {createElement(tag, props, ...children) {
-    if (props?.onClick || tag === 'button') handlers.push({tag, props, children});
+    const node = {tag, props, children};
+    if (tag === 'button') buttons.push(node);
+    else assert.equal(props?.onClick, undefined);
+    return node;
   }};
   const accept = () => {};
-  proposalSheet(react,'ななみ',accept,pending,online);
-  assert.equal(handlers.length,1);
-  assert.equal(handlers[0].tag,'button');
-  assert.equal(handlers[0].props.onClick,accept);
-  assert.equal(handlers[0].props.disabled,pending === true || !online);
-  assert.equal(handlers[0].children[0],'2分30秒だけ話してみる');
+  proposalSheet(react,'ななみ',accept,pending,online,Icon);
+  assert.equal(buttons.length,3);
+  const [close, talk, cancel] = buttons;
+  for (const button of [close, cancel]) {
+    assert.equal(button.props.disabled,true);
+    assert.equal(button.props.onClick,undefined);
+  }
+  assert.equal(close.props['aria-label'],'閉じる');
+  assert.equal(close.children[0].tag,Icon);
+  assert.equal(close.children[0].props.name,'close');
+  assert.equal(cancel.children[0],'今はしない');
+  assert.equal(talk.props.onClick,accept);
+  assert.equal(talk.props.disabled,pending === true || !online);
+  assert.equal(talk.children[0],'2分30秒だけ話してみる');
 }
-console.log('UI1 persistent proposal, consent order, reconnect, reload and reset passed.');
+console.log('UI1 disabled dismissal controls, consent order, reconnect, reload and reset passed.');

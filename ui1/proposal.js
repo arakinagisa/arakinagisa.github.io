@@ -7,11 +7,13 @@ export function shouldShowProposal(state, side, online, now, shownEpoch) {
   return online && state.list_opened_at != null && now >= state.list_opened_at + 10000;
 }
 
-export function proposalSheet(React, name, accept, submission, online) {
+export function proposalSheet(React, name, accept, submission, online, Icon) {
   const pending = submission === true;
   const h = React.createElement;
   return h('div', {className:'online-toast sheet', role:'dialog', 'aria-label':'リアルタイムチャットの提案'},
-    h('div', {className:'online-toast-body', style:{paddingRight:0}},
+    h('button', {type:'button', className:'sheet-close', 'aria-label':'閉じる', disabled:true,
+      style:{cursor:'default', background:'transparent'}}, h(Icon, {name:'close', size:18})),
+    h('div', {className:'online-toast-body'},
       h('div', {className:'online-toast-title'},
         online && h('span', {className:'online-toast-dot'}), name,
         online ? 'さんがオンラインです' : 'さんとの接続を待っています'),
@@ -21,5 +23,7 @@ export function proposalSheet(React, name, accept, submission, online) {
     h('div', {className:'sheet-actions'},
       h('button', {type:'button', className:'online-toast-button', disabled:pending || !online,
         style:pending || !online ? {opacity:0.55} : undefined, onClick:accept},
-        '2分30秒だけ話してみる')));
+        '2分30秒だけ話してみる'),
+      h('button', {type:'button', className:'online-toast-cancel', disabled:true,
+        style:{cursor:'default'}}, '今はしない')));
 }
