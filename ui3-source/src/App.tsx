@@ -13,7 +13,7 @@ import {
 } from "./quickDateApi";
 import { ROOMS, pidOf, scriptedChat, DEMO_START } from "./experiment";
 import { ClickAdvance } from "./ClickAdvance";
-import { prepareChime, playChime } from "./chime";
+import { prepareChime } from "./chime";
 import "./index.css";
 import "./survey.css";
 
@@ -24,9 +24,15 @@ function App() {
   useEffect(() => {
     document.addEventListener("pointerup", prepareChime);
     document.addEventListener("keydown", prepareChime);
+    document.addEventListener("visibilitychange", prepareChime);
+    window.addEventListener("pageshow", prepareChime);
+    window.addEventListener("focus", prepareChime);
     return () => {
       document.removeEventListener("pointerup", prepareChime);
       document.removeEventListener("keydown", prepareChime);
+      document.removeEventListener("visibilitychange", prepareChime);
+      window.removeEventListener("pageshow", prepareChime);
+      window.removeEventListener("focus", prepareChime);
     };
   }, []);
   const [error, warn] = useState("");
@@ -174,12 +180,17 @@ function App() {
     />
   );
   const actions: Actions = {
-    send: (body, id) => run("chat", { body, id }),
-    invite: (body, id) => run("invite", { body, id }),
+    send: (body, id) => {
+      prepareChime();
+      return run("chat", { body, id });
+    },
+    invite: (body, id) => {
+      prepareChime();
+      return run("invite", { body, id });
+    },
     track: (event) => {
       if (event === "notification_shown") {
         shown.current = s.epoch;
-        playChime([room, s.epoch, s.side, state.endAt].join(":"));
       }
     },
   };
@@ -188,6 +199,7 @@ function App() {
       <div className="phone-stage">
         <ChatScreen
           key={epoch}
+          chimeId={[room, s.epoch, s.side, state.endAt].join(":")}
           state={state}
           me={s.side}
           nowMs={() => Date.now() + offset.current}

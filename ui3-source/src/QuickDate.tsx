@@ -1,5 +1,6 @@
 const harutoImg="/ui3/assets/haruto-zzjqTduZ.webp";
 const nanamiImg="/ui3/assets/nanami-BkYSOIl3.webp";
+import { playChime } from "./chime";
 import { FormEvent, ReactNode, useEffect, useRef, useState } from "react";
 import {
   clock, dateLabel, durLabel, hm, initialChat, invitation, findInvitation, pendingReplyId,
@@ -197,8 +198,8 @@ type Item =
   | { k: "day"; at: number }
   | { k: "notice"; at: number };
 
-export function ChatScreen({ state, me, nowMs, actions, notes, exitNote, advance }: {
-  state: ServerState; me: Side; nowMs: () => number; actions: Actions;
+export function ChatScreen({ state, chimeId, me, nowMs, actions, notes, exitNote, advance }: {
+  state: ServerState; chimeId: string; me: Side; nowMs: () => number; actions: Actions;
   notes?: ReactNode; exitNote?: ReactNode; advance?: ReactNode;
 }) {
   const myRole: Role = me === "participant" ? state.participantGender : state.participantGender === "male" ? "female" : "male";
@@ -318,6 +319,9 @@ export function ChatScreen({ state, me, nowMs, actions, notes, exitNote, advance
 
   const finished = state.status === "completed";
   const showingNotice = foreground && endVisible && !!confirmedP && active;
+  useEffect(() => {
+    if (showingNotice) return playChime(chimeId);
+  }, [showingNotice, chimeId]);
   const endedEarly = ready && !active && !finished;
 
   return (
